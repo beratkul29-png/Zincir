@@ -81,6 +81,10 @@ function toplam(h, bas, bit) {
   return { t: h.tur === 'evet' ? g : t, g };
 }
 const aktifler = () => S.aliskanliklar.filter(h => !h.arsiv);
+const hSaat = h => h.saat || S.ayar.saat;            // alışkanlığın hatırlatma saati
+const simdiSaat = () => { const d = new Date(); return `${iki(d.getHours())}:${iki(d.getMinutes())}`; };
+// Bugün saati gelmiş ama yapılmamış alışkanlıklar
+const saatiGelenler = () => { const bk = anah(bugun()), su = simdiSaat(); return aktifler().filter(h => !tamam(h, bk) && hSaat(h) <= su); };
 
 // ---------- Yardımcılar ----------
 const $ = s => document.querySelector(s);
@@ -158,6 +162,7 @@ function kart(h, k) {
   const altYazi = h.tur === 'evet'
     ? `🔥 <b>${z}</b> gün zincir`
     : `🔥 <b>${z}</b> gün · hedef ${sayi(hedef(h))} ${kac(h.birim || '')}`;
+  const saatYazi = h.saat ? ` · ⏰ ${h.saat}` : '';
   const eylem = h.tur === 'evet'
     ? `<button class="tik ${d ? 'd' : ''}" data-is="tik" data-id="${h.id}" aria-label="İşaretle">✓</button>`
     : `<div class="miktar">
@@ -169,7 +174,7 @@ function kart(h, k) {
   return `<div class="kart ${d ? 'tamam' : ''}" style="--c:${h.renk}">
     <button class="ikon" data-is="duzenle" data-id="${h.id}" aria-label="Düzenle">${kac(h.emoji)}</button>
     <div class="bilgi" data-is="duzenle" data-id="${h.id}"><div class="ad">${kac(h.ad)}</div>
-      <div class="alt">${altYazi}</div><div class="mini">${mini}</div></div>
+      <div class="alt">${altYazi}${saatYazi}</div><div class="mini">${mini}</div></div>
     ${eylem}</div>`;
 }
 
@@ -181,11 +186,10 @@ function yedekUyarisi() {
 }
 function hatirlatmaUyarisi() {
   if (anah(U.gun) !== anah(bugun())) return '';
-  const simdi = new Date();
-  if (`${iki(simdi.getHours())}:${iki(simdi.getMinutes())}` < S.ayar.saat) return '';
-  const kalan = aktifler().filter(h => !tamam(h, anah(bugun())));
+  const kalan = saatiGelenler();
   if (!kalan.length) return '';
-  return `<div class="uyari">⏰ <span>Saat ${S.ayar.saat} geçti, ${kalan.length} alışkanlık bekliyor. Zinciri kırma!</span></div>`;
+  const ne = kalan.length === 1 ? `${kac(kalan[0].emoji)} ${kac(kalan[0].ad)} zamanı geldi` : `${kalan.length} alışkanlığın zamanı geldi`;
+  return `<div class="uyari">⏰ <span>${ne}. Zinciri kırma!</span></div>`;
 }
 
 // ---------- Zincir ----------
@@ -365,13 +369,15 @@ function ayarlarSayfasi() {
   return `
   <h2>Hatırlatıcı</h2>
   <div class="grup">
-    <label class="oge"><div class="m">Hatırlatma saati<small>Bu saatten sonra işaretlenmemiş alışkanlık varsa hatırlatır</small></div>
+    <label class="oge"><div class="m">Genel hatırlatma saati<small>Kendi saati olmayan alışkanlıklar için</small></div>
       <input type="time" id="saat" value="${S.ayar.saat}"></label>
+    ${aktifler().map(h => `<button class="oge" data-is="duzenle" data-id="${h.id}"><div class="m">${kac(h.emoji)} ${kac(h.ad)}
+      <small>${h.saat ? 'Özel saat' : 'Genel saat'} · değiştirmek için dokun</small></div><span class="ok">⏰ ${hSaat(h)} ›</span></button>`).join('')}
     <button class="oge" data-is="bildirim"><div class="m">Bildirim gönder<small>${izin === 'denied' ? 'Bildirim izni engellenmiş: telefon ayarlarından aç' : izin === 'yok' ? 'Bu tarayıcı bildirim desteklemiyor' : 'Uygulama açıkken / arka planda (telefon izin verirse)'}</small></div>
       <span class="anahtar ${S.ayar.bildirim && izin === 'granted' ? 'acik' : ''}"></span></button>
     <button class="oge" data-is="takvim"><div class="m">📅 Telefon takvimine her gün hatırlatıcı ekle<small>En garantili yol: takvim uygulaması her gün bu saatte çalar</small></div><span class="ok">›</span></button>
   </div>
-  <p class="not">Web uygulamaları telefon kapalıyken kendi kendine bildirim atamaz; takvim hatırlatıcısı bunu her gün garanti eder.</p>
+  <p class="not">Web uygulamaları telefon kapalıyken kendi kendine bildirim atamaz; takvim hatırlatıcısı bunu her gün garanti eder. Saatleri değiştirirsen takvim dosyasını yeniden ekle.</p>
 
   <h2>Yedekleme</h2>
   <div class="grup">
@@ -416,6 +422,9 @@ function formCiz() {
       <div><label>Birim</label><input type="text" id="fBirim" value="${kac(t.birim)}" placeholder="sayfa, dk, km"></div>
       <div><label>Günlük hedef</label><input type="number" id="fHedef" value="${t.hedef}" min="1" inputmode="decimal"></div></div>
       <div class="alan"><label>+ / − düğmesi kaç artırsın?</label><input type="number" id="fAdim" value="${t.adim}" min="0.1" step="any" inputmode="decimal"></div>` : ''}
+    <div class="alan"><label>⏰ Hatırlatma saati</label>
+      <div class="saat-sat"><input type="time" id="fSaat" value="${t.saat || ''}">
+        ${t.saat ? `<button class="btn" data-is="f-saat-sil">Genel saate dön</button>` : `<span class="not" style="margin:0">Boş: genel saat (${S.ayar.saat})</span>`}</div></div>
     <div class="butonlar">
       ${t.id ? `<button class="btn sil" data-is="f-sil">Sil</button>` : ''}
       <button class="btn" data-is="kapat">Vazgeç</button>
@@ -425,6 +434,7 @@ function formCiz() {
 function formOku() {
   const t = taslak;
   t.ad = $('#fAd').value.trim(); t.emoji = $('#fEmoji').value.trim() || '⭐';
+  t.saat = $('#fSaat').value || '';
   if ($('#fBirim')) { t.birim = $('#fBirim').value.trim(); t.hedef = Number($('#fHedef').value) || 1; t.adim = Number($('#fAdim').value) || 1; }
 }
 
@@ -481,6 +491,7 @@ document.addEventListener('click', e => {
     case 'f-emoji': formOku(); taslak.emoji = el.dataset.v; return formCiz();
     case 'f-renk': formOku(); taslak.renk = el.dataset.v; return formCiz();
     case 'f-tur': formOku(); taslak.tur = el.dataset.v; return formCiz();
+    case 'f-saat-sil': formOku(); taslak.saat = ''; return formCiz();
     case 'f-kaydet': {
       formOku();
       if (!taslak.ad) { tost('Bir ad yaz'); return; }
@@ -586,20 +597,39 @@ async function bildirimGoster(baslik, govde) {
     if (r) await r.showNotification(baslik, sec); else new Notification(baslik, sec);
   } catch (e) { /* bildirim gösterilemedi */ }
 }
-function hatirlatKontrol() {
+// Bugün hangi alışkanlıklar için bildirim gitti (her biri günde bir kez)
+function bildirilenler() {
+  const bk = anah(bugun());
+  if (!S.ayar.bildirilen || S.ayar.bildirilen.gun !== bk) S.ayar.bildirilen = { gun: bk, ids: [] };
+  return S.ayar.bildirilen;
+}
+async function hatirlatKontrol() {
   if (!S.ayar.bildirim || !('Notification' in window) || Notification.permission !== 'granted') return;
-  const simdi = new Date(), bk = anah(bugun());
-  if (`${iki(simdi.getHours())}:${iki(simdi.getMinutes())}` < S.ayar.saat || S.ayar.sonBildirim === bk) return;
-  const kalan = aktifler().filter(h => !tamam(h, bk));
-  if (!kalan.length) return;
-  S.ayar.sonBildirim = bk; kaydet();
-  bildirimGoster('Zinciri kırma! ⛓', `Bekleyen: ${kalan.map(h => h.emoji + ' ' + h.ad).join(', ')}`);
+  // Arka planda (SW) bildirim gittiyse tekrar etme
+  try {
+    const r = await (await caches.open('zincir-durum')).match('durum');
+    const d = r && await r.json();
+    if (d && d.bildirilen && d.bildirilen.gun === anah(bugun())) {
+      const b = bildirilenler(); for (const id of d.bildirilen.ids) if (!b.ids.includes(id)) b.ids.push(id);
+    }
+  } catch (e) { /* önbellek yok */ }
+  const b = bildirilenler();
+  const yeni = saatiGelenler().filter(h => !b.ids.includes(h.id));
+  if (!yeni.length) return;
+  b.ids.push(...yeni.map(h => h.id)); kaydet();
+  if (yeni.length === 1) bildirimGoster(`${yeni[0].emoji} ${yeni[0].ad} zamanı ⏰`, `Saat ${hSaat(yeni[0])}. Zinciri kırma! 🔥 ${zincir(yeni[0])} gün`);
+  else bildirimGoster('Zinciri kırma! ⛓', `Zamanı gelenler: ${yeni.map(h => h.emoji + ' ' + h.ad).join(', ')}`);
 }
 // SW arka planda localStorage okuyamaz; ihtiyacı olan özeti önbelleğe yazıyoruz
 function durumuSwyeYaz() {
   if (!('caches' in window)) return;
-  const bk = anah(bugun()), l = aktifler();
-  const d = { saat: S.ayar.saat, bildirim: S.ayar.bildirim, sonBildirim: S.ayar.sonBildirim, tamamGun: l.length && l.every(h => tamam(h, bk)) ? bk : null };
+  const bk = anah(bugun());
+  const d = {
+    bildirim: S.ayar.bildirim, gun: bk, bildirilen: bildirilenler(),
+    // Ertesi gün uygulama açılmasa da SW hepsini bekleyen sayabilsin diye tüm liste + bugün yapılanlar
+    hepsi: aktifler().map(h => ({ id: h.id, ad: `${h.emoji} ${h.ad}`, saat: hSaat(h) })),
+    yapilan: aktifler().filter(h => tamam(h, bk)).map(h => h.id),
+  };
   caches.open('zincir-durum').then(c => c.put('durum', new Response(JSON.stringify(d)))).catch(() => {});
 }
 async function arkaPlanKaydi() {
@@ -608,18 +638,25 @@ async function arkaPlanKaydi() {
     if ('periodicSync' in r) await r.periodicSync.register('gunluk-hatirlatma', { minInterval: 60 * 60 * 1000 });
   } catch (e) { /* desteklenmiyor: takvim yolu var */ }
 }
+// Her farklı saat için ayrı, her gün tekrarlayan takvim etkinliği
 function takvimDosyasi() {
-  const [ss, dd] = S.ayar.saat.split(':');
   const g = anah(bugun()).replace(/-/g, '');
   const now = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
-  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Zincir//TR', 'CALSCALE:GREGORIAN',
-    'BEGIN:VEVENT', `UID:zincir-gunluk-${Date.now()}@zincir`, `DTSTAMP:${now}`,
-    `DTSTART:${g}T${ss}${dd}00`, 'DURATION:PT10M', 'RRULE:FREQ=DAILY',
-    'SUMMARY:⛓ Zincir: alışkanlıklarını işaretle', 'DESCRIPTION:Zinciri kırma! Uygulamayı açıp bugünü işaretle.',
-    'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Zinciri kırma!', 'TRIGGER:PT0M', 'END:VALARM',
-    'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
-  indir(new File([ics], 'zincir-hatirlatici.ics', { type: 'text/calendar' }));
-  tost('Dosyayı aç, takvime ekle');
+  const gruplar = {};
+  for (const h of aktifler()) (gruplar[hSaat(h)] = gruplar[hSaat(h)] || []).push(h);
+  if (!Object.keys(gruplar).length) gruplar[S.ayar.saat] = [];
+  const satir = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Zincir//TR', 'CALSCALE:GREGORIAN'];
+  for (const [saat, l] of Object.entries(gruplar).sort()) {
+    const [ss, dd] = saat.split(':');
+    const ad = l.length === 1 ? `${l[0].emoji} ${l[0].ad}` : l.length ? l.map(h => h.emoji).join('') + ' alışkanlıkların' : 'alışkanlıkların';
+    satir.push('BEGIN:VEVENT', `UID:zincir-${saat.replace(':', '')}-${Date.now()}@zincir`, `DTSTAMP:${now}`,
+      `DTSTART:${g}T${ss}${dd}00`, 'DURATION:PT10M', 'RRULE:FREQ=DAILY',
+      `SUMMARY:⛓ Zincir: ${ad}`, `DESCRIPTION:${l.map(h => h.ad).join(', ') || 'Bugünü işaretle'}. Zinciri kırma!`,
+      'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Zinciri kırma!', 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT');
+  }
+  satir.push('END:VCALENDAR');
+  indir(new File([satir.join('\r\n')], 'zincir-hatirlatici.ics', { type: 'text/calendar' }));
+  tost(`${Object.keys(gruplar).length} hatırlatıcı · dosyayı aç, takvime ekle`);
 }
 
 // ---------- Kurulum (PWA) ----------

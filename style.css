@@ -206,6 +206,9 @@ table.zt td.sn { font-weight: 800; padding: 0 12px 0 8px; font-size: 13px; white
 .renkler button.aktif { border-color: var(--yazi); }
 .emojiler { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
 .emojiler button { width: 36px; height: 36px; border-radius: 10px; background: var(--kart2); font-size: 19px; }
+.saat-sat { display: flex; gap: 10px; align-items: center; }
+.saat-sat input[type=time] { background: var(--kart2); border: 1.5px solid transparent; border-radius: 12px; padding: 10px 12px; color-scheme: dark; }
+.saat-sat .btn { flex: 0 0 auto; padding: 10px 12px; font-size: 13px; }
 .butonlar { display: flex; gap: 10px; margin-top: 6px; }
 .btn { flex: 1; padding: 13px; border-radius: 14px; background: var(--kart2); font-weight: 700; }
 .btn.ana { background: var(--vurgu); color: #15171d; }

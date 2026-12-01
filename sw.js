@@ -1,5 +1,5 @@
 // Zincir service worker: çevrimdışı çalışma + hatırlatıcı bildirimi
-const SURUM = 'zincir-v1';
+const SURUM = 'zincir-v2';
 const DOSYALAR = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
 
@@ -43,16 +43,19 @@ async function arkaPlanHatirlat() {
   const r = await c.match('durum');
   if (!r) return;
   const d = await r.json();
-  if (!d.bildirim) return;
+  if (!d.bildirim || !Array.isArray(d.hepsi)) return;
   const simdi = new Date();
   const p = n => String(n).padStart(2, '0');
   const bugun = `${simdi.getFullYear()}-${p(simdi.getMonth() + 1)}-${p(simdi.getDate())}`;
   const saat = `${p(simdi.getHours())}:${p(simdi.getMinutes())}`;
-  if (saat < d.saat || d.sonBildirim === bugun || d.tamamGun === bugun) return;
-  await self.registration.showNotification('Zinciri kırma! ⛓', {
-    body: 'Bugünkü alışkanlıklarını henüz işaretlemedin.',
+  const yapilan = d.gun === bugun ? d.yapilan : [];
+  const giden = d.bildirilen && d.bildirilen.gun === bugun ? d.bildirilen.ids : [];
+  const yeni = d.hepsi.filter(h => h.saat <= saat && !yapilan.includes(h.id) && !giden.includes(h.id));
+  if (!yeni.length) return;
+  await self.registration.showNotification(yeni.length === 1 ? `${yeni[0].ad} zamanı ⏰` : 'Zinciri kırma! ⛓', {
+    body: yeni.length === 1 ? 'Zinciri kırma!' : 'Zamanı gelenler: ' + yeni.map(h => h.ad).join(', '),
     icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: 'gunluk'
   });
-  d.sonBildirim = bugun;
+  d.bildirilen = { gun: bugun, ids: [...giden, ...yeni.map(h => h.id)] };
   await c.put('durum', new Response(JSON.stringify(d)));
 }
