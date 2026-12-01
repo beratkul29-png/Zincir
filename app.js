@@ -15,6 +15,8 @@ function bosDurum() {
     mola: {},                 // { 'YYYY-MM-DD': true } — zincirlerin donduğu günler
     kitaplar: [],             // { id, ad, yazar, sayfa, ilkSayfa, durum: okuyor|sirada|bitti, eklendi, basladi, bitti }
     kitapKayit: {},           // { kitapId: { 'YYYY-MM-DD': sayfa } }
+    notlar: {},               // { alışkanlıkId: { 'YYYY-MM-DD': 'not' } }
+    rozetler: {},             // { rozetId: 'kazanıldığı gün' }
     ayar: { saat: '21:00', bildirim: false, sonYedek: null, sonKitap: null },
   };
 }
@@ -35,6 +37,7 @@ function birlestir(s) {
   return {
     ...b, ...s, ayar: { ...b.ayar, ...(s.ayar || {}) }, kayit: s.kayit || {}, mola: s.mola || {},
     kitaplar: Array.isArray(s.kitaplar) ? s.kitaplar : [], kitapKayit: s.kitapKayit || {},
+    notlar: s.notlar || {}, rozetler: s.rozetler || {},
   };
 }
 let S = yukle();
@@ -293,6 +296,81 @@ function tahminiBitis(b) {
   return gunEkle(bugun(), Math.ceil(kalan / (son14 / 14)));
 }
 
+// ---------- Notlar ----------
+const notu = (h, k) => (S.notlar[h.id] || {})[k] || '';
+function notYaz(h, k, metin) {
+  S.notlar[h.id] = S.notlar[h.id] || {};
+  if (metin) S.notlar[h.id][k] = metin.slice(0, 500); else delete S.notlar[h.id][k];
+  kaydet();
+}
+
+// ---------- Rozetler ----------
+const ESIK_GUN = [3, 7, 14, 21, 30, 50, 75, 100, 150, 200, 250, 365, 500, 730, 1000];
+const ESIK_HAFTA = [2, 4, 8, 12, 16, 26, 39, 52, 78, 104];
+const ESIK_KITAP = [1, 5, 10, 25, 50, 100];
+const ESIK_SAYFA = [1000, 2500, 5000, 10000, 25000, 50000];
+const esikler = h => haftalik(h) ? ESIK_HAFTA : ESIK_GUN;
+function toplamSayfa() {
+  // Kitaplara işlenen sayfalar ile kitap alışkanlıklarının kaydından büyük olanı
+  let kitaptan = 0, aliskanliktan = 0;
+  for (const kk of Object.values(S.kitapKayit)) for (const v of Object.values(kk)) kitaptan += v;
+  for (const h of S.aliskanliklar.filter(x => x.kitap)) for (const v of Object.values(S.kayit[h.id] || {})) aliskanliktan += v;
+  return Math.max(kitaptan, aliskanliktan);
+}
+// Kazanılabilecek tüm rozetler ve durumu
+function rozetListesi() {
+  const l = [];
+  for (const h of aktifler()) {
+    const en = Math.max(enUzun(h), zincir(h)), b = zincirBirim(h);
+    for (const e of esikler(h)) l.push({ id: `${h.id}:z:${e}`, grup: `${h.emoji} ${h.ad}`, ikon: h.emoji, renk: h.renk, esik: e,
+      ad: `${e} ${b} zincir`, alt: h.ad, ok: en >= e });
+  }
+  const biten = S.kitaplar.filter(b => b.durum === 'bitti').length, sayfa = toplamSayfa();
+  if (S.kitaplar.length || kitapAliskanligi()) {
+    for (const e of ESIK_KITAP) l.push({ id: `k:b:${e}`, grup: '📚 Kitaplar', ikon: '📚', renk: '#ffc53d', esik: e,
+      ad: e === 1 ? 'İlk kitap' : `${e} kitap`, alt: 'bitirildi', ok: biten >= e });
+    for (const e of ESIK_SAYFA) l.push({ id: `k:s:${e}`, grup: '📚 Kitaplar', ikon: '📖', renk: '#ff7a45', esik: e,
+      ad: `${sayi(e)} sayfa`, alt: 'okundu', ok: sayfa >= e });
+  }
+  return l;
+}
+// Yeni kazanılan rozetleri kaydet; sessiz değilse en büyüğünü kutla
+function rozetKontrol(sessiz) {
+  const yeni = rozetListesi().filter(r => r.ok && !S.rozetler[r.id]);
+  if (!yeni.length) return;
+  const bk = anah(bugun());
+  for (const r of yeni) S.rozetler[r.id] = bk;
+  kaydet();
+  if (sessiz) return;
+  const enBuyuk = yeni.reduce((a, r) => (r.esik / (r.id.startsWith('k:s') ? 500 : 1)) > (a.esik / (a.id.startsWith('k:s') ? 500 : 1)) ? r : a);
+  kutla(enBuyuk, yeni.length - 1);
+}
+function kutla(r, digerleri) {
+  if (navigator.vibrate) navigator.vibrate([40, 60, 40, 60, 80]);
+  const renkler = ['#ff7a45', '#ffc53d', '#73d13d', '#4096ff', '#f759ab', '#9254de'];
+  let konfeti = '';
+  for (let i = 0; i < 36; i++) {
+    konfeti += `<i style="left:${Math.random() * 100}%;background:${renkler[i % renkler.length]};animation-delay:${(Math.random() * .5).toFixed(2)}s;animation-duration:${(1.4 + Math.random()).toFixed(2)}s;transform:rotate(${Math.round(Math.random() * 360)}deg)"></i>`;
+  }
+  sayfacikAc(`<div class="kutlama"><div class="konfeti">${konfeti}</div>
+    <div class="rozet-buyuk" style="--c:${r.renk}">${kac(r.ikon)}</div>
+    <h3>🏆 ${kac(r.ad)}!</h3><p>${kac(r.alt)}${digerleri > 0 ? ` · +${digerleri} rozet daha` : ''}</p>
+    <div class="butonlar"><button class="btn" data-is="rozetler">Rozetlerim</button><button class="btn ana" data-is="kapat">Harika!</button></div></div>`);
+}
+function rozetlerAc() {
+  const l = rozetListesi(), kaz = l.filter(r => r.ok).length;
+  const gruplar = {};
+  for (const r of l) (gruplar[r.grup] = gruplar[r.grup] || []).push(r);
+  let s = `<h3>🏆 Rozetlerim · ${kaz}/${l.length}</h3>`;
+  if (!l.length) s += `<p class="not">Alışkanlık ekleyince rozetler burada görünür.</p>`;
+  for (const [g, rl] of Object.entries(gruplar)) {
+    s += `<h2>${kac(g)}</h2><div class="rozetler">` + rl.map(r => `<div class="rozet ${r.ok ? 'ok' : ''}" style="--c:${r.renk}">
+      <div class="r-ikon">${r.ok ? kac(r.ikon) : '🔒'}</div><div class="r-ad">${kac(r.ad.replace(' zincir', ''))}</div>
+      <div class="r-tarih">${r.ok && S.rozetler[r.id] ? kisaTarih(coz(S.rozetler[r.id])) : ''}</div></div>`).join('') + `</div>`;
+  }
+  sayfacikAc(s + `<div class="butonlar" style="margin-top:16px"><button class="btn ana" data-is="kapat">Kapat</button></div>`);
+}
+
 // ---------- Yardımcılar ----------
 const $ = s => document.querySelector(s);
 const kac = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -400,7 +478,7 @@ function kart(h, k, plansiz) {
         <button class="k" data-is="arti" data-id="${h.id}" aria-label="Artır">+</button></div>`;
   return `<div class="kart ${d ? 'tamam' : ''} ${plansiz ? 'plansiz' : ''}" style="--c:${h.renk}">
     <button class="ikon" data-is="duzenle" data-id="${h.id}" aria-label="Düzenle">${kac(h.emoji)}</button>
-    <div class="bilgi"><div class="ad" data-is="duzenle" data-id="${h.id}">${kac(h.ad)}</div>
+    <div class="bilgi" data-is="gun-ac" data-id="${h.id}"><div class="ad">${kac(h.ad)}${notu(h, k) ? ' <span class="not-isaret">📝</span>' : ''}</div>
       <div class="alt">${altYazi}</div>${kitapSatir}<div class="mini">${miniZincir(h)}</div></div>
     ${eylem}</div>`;
 }
@@ -441,6 +519,14 @@ function zincirSayfasi() {
     <div class="kutu"><div class="e">En uzun</div><div class="s">${enUzun(h)}<small>${zincirBirim(h)}</small></div></div>
     <div class="kutu"><div class="e">Toplam</div><div class="s">${Object.keys(S.kayit[h.id] || {}).filter(k => tamam(h, k)).length}</div></div>
     <div class="kutu"><div class="e">Bu ay</div><div class="s">%${basari(h, ayBasi(bugun()), bugun())}</div></div></div>`;
+  // Sonraki rozete ilerleme
+  const z = zincir(h), sonraki = esikler(h).find(e => e > z), onceki = [0, ...esikler(h)].filter(e => e <= z).pop();
+  const tum = rozetListesi(), kaz = tum.filter(r => r.ok).length;
+  s += `<div class="hedef-kutu" style="--c:${h.renk}">
+    <div class="hk-ust"><span>🏆 ${sonraki ? `Sonraki rozet: <b>${sonraki} ${zincirBirim(h)}</b>` : 'Bütün zincir rozetleri senin!'}</span>
+      <span>${sonraki ? `${sonraki - z} ${zincirBirim(h)} kaldı` : ''}</span></div>
+    ${sonraki ? `<div class="cubuk"><div class="dolu" style="width:${Math.round((z - onceki) / (sonraki - onceki) * 100)}%"></div></div>` : ''}
+    <button data-is="rozetler">Rozetlerim · ${kaz}/${tum.length} ›</button></div>`;
   return s + (U.zGorunum === 'ay' ? ayTakvimi(h) : yilHaritasi(h));
 }
 
@@ -460,11 +546,18 @@ function ayTakvimi(h) {
     // Aynı satırda yarın da zincirdeyse iki daireyi bağla
     const bag = z.has(k) && haftaGunu(d) !== 6 && yarin <= bit && z.has(anah(yarin));
     const sin = [st === 'd' ? 'd' : st === 'm' ? 'm' : st === 'p' ? 'p' : (v > 0 ? 'kismi' : ''), z.has(k) ? 'z' : '',
-      bag ? 'bag' : '', k === bg ? 'bugun' : '', k > bg ? 'gelecek' : ''].join(' ');
+      bag ? 'bag' : '', k === bg ? 'bugun' : '', k > bg ? 'gelecek' : '', notu(h, k) ? 'n' : ''].join(' ');
     s += `<button class="g ${sin}" data-is="takvim-gun" data-k="${k}" ${k > bg ? 'disabled' : ''}><span>${st === 'm' ? '❄' : d.getDate()}</span></button>`;
   }
   s += `</div><div class="lejant sol"><i class="ld"></i> yapıldı ${haftalik(h) ? '<i class="lp"></i> boş gün (hafta tuttu)' : ''} <i class="lm">❄</i> mola</div>
-    <p class="not">Bir güne dokunarak geçmişi işaretleyebilir veya düzeltebilirsin.</p>`;
+    <p class="not">Bir güne dokunarak işaretleyebilir, düzeltebilir veya not yazabilirsin.</p>`;
+  // Ayın notları (günlük gibi)
+  const a = anah(bas), b = anah(bit);
+  const notlar = Object.entries(S.notlar[h.id] || {}).filter(([k]) => k >= a && k <= b).sort((x, y) => y[0].localeCompare(x[0]));
+  if (notlar.length) {
+    s += `<h2>📝 ${AYLAR[bas.getMonth()]} notları</h2><div class="grup">` + notlar.map(([k, m]) =>
+      `<button class="oge not-oge" data-is="takvim-gun" data-k="${k}"><div class="m"><small>${uzunTarih(coz(k))}${tamam(h, k) ? ' · ✓' : ''}${h.tur === 'miktar' && deger(h, k) ? ` · ${sayi(deger(h, k))} ${kac(h.birim || '')}` : ''}</small>${kac(m)}</div></button>`).join('') + `</div>`;
+  }
   return s;
 }
 
@@ -783,19 +876,26 @@ function formOku() {
   if ($('#fBirim')) { t.birim = $('#fBirim').value.trim(); t.hedef = Number($('#fHedef').value) || 1; t.adim = Number($('#fAdim').value) || 1; }
 }
 
+// Gün penceresi: o günün işareti / miktarı ve notu bir arada
 let miktarHedef = null;
-function miktarAc(h, k) {
-  miktarHedef = { h, k, kitap: h.kitap && seciliKitap() ? seciliKitap().id : null };
+function gunAc(h, k, odakNot) {
+  miktarHedef = { h, k, v: deger(h, k), kitap: h.kitap && seciliKitap() ? seciliKitap().id : null };
   const v = deger(h, k), kl = h.kitap ? okunanlar() : [];
-  sayfacikAc(`<h3>${kac(h.emoji)} ${kac(h.ad)}</h3>
-    <p class="not" style="margin:-8px 0 14px">${uzunTarih(coz(k))} · hedef ${sayi(hedef(h))} ${kac(h.birim || '')}</p>
-    ${kl.length > 1 ? `<div class="alan"><label>Hangi kitap?</label><div class="cipler">${kl.map(b =>
-      `<button class="cip ${b.id === miktarHedef.kitap ? 'aktif' : ''}" data-is="m-kitap" data-id="${b.id}">📕 ${kac(b.ad)}</button>`).join('')}</div></div>` : ''}
-    <div class="alan"><input type="number" id="mDeger" class="buyuk-sayi" value="${v || ''}" placeholder="0" min="0" step="any" inputmode="decimal">
+  const ust = h.tur === 'evet' ? `${uzunTarih(coz(k))}` : `${uzunTarih(coz(k))} · hedef ${sayi(hedef(h))} ${kac(h.birim || '')}`;
+  const isaret = h.tur === 'evet'
+    ? `<button class="btn genis-tik ${v ? 'd' : ''}" style="--c:${h.renk}" data-is="g-tik">${v ? '✓ Yapıldı' : 'Yapmadım · işaretle'}</button>`
+    : `${kl.length > 1 ? `<div class="alan"><label>Hangi kitap?</label><div class="cipler">${kl.map(b =>
+        `<button class="cip ${b.id === miktarHedef.kitap ? 'aktif' : ''}" data-is="m-kitap" data-id="${b.id}">📕 ${kac(b.ad)}</button>`).join('')}</div></div>` : ''}
+      <input type="number" id="mDeger" class="buyuk-sayi" value="${v || ''}" placeholder="0" min="0" step="any" inputmode="decimal">
       <div class="hizli">${[h.adim, h.adim * 2, h.adim * 5].map(x => `<button data-is="m-ekle" data-v="${x}">+${sayi(x)}</button>`).join('')}
-      <button data-is="m-ekle" data-v="hedef">Hedef</button></div></div>
+      <button data-is="m-ekle" data-v="hedef">Hedef</button></div>`;
+  sayfacikAc(`<h3>${kac(h.emoji)} ${kac(h.ad)}</h3>
+    <p class="not" style="margin:-8px 0 14px">${ust}</p>
+    <div class="alan">${isaret}</div>
+    <div class="alan"><label>📝 Gün notu</label>
+      <textarea id="gNot" maxlength="500" rows="3" placeholder="Bugün nasıl geçti? (isteğe bağlı)">${kac(notu(h, k))}</textarea></div>
     <div class="butonlar"><button class="btn" data-is="kapat">Vazgeç</button><button class="btn ana" data-is="m-kaydet">Kaydet</button></div>`);
-  setTimeout(() => { const i = $('#mDeger'); i.focus(); i.select(); }, 50);
+  if (h.tur === 'miktar' && !odakNot) setTimeout(() => { const i = $('#mDeger'); i.focus(); i.select(); }, 50);
 }
 
 // ---------- Olaylar ----------
@@ -837,7 +937,14 @@ document.addEventListener('click', e => {
       break;
     }
     case 'eksi': miktarYaz(h, k, deger(h, k) - (Number(h.adim) || 1)); break;
-    case 'miktar': return miktarAc(h, k);
+    case 'miktar': return gunAc(h, k);
+    case 'gun-ac': return gunAc(h, k, true);
+    case 'rozetler': return rozetlerAc();
+    case 'g-tik':
+      miktarHedef.v = miktarHedef.v ? 0 : 1;
+      el.classList.toggle('d', !!miktarHedef.v);
+      el.textContent = miktarHedef.v ? '✓ Yapıldı' : 'Yapmadım · işaretle';
+      titret(); return;
     case 'duzenle': return formAc(h);
     case 'sec': U.secili = el.dataset.id; break;
     case 'zgor': U.zGorunum = el.dataset.v; break;
@@ -847,9 +954,7 @@ document.addEventListener('click', e => {
     case 'yil-geri': U.zYil--; break;
     case 'yil-ileri': U.zYil++; break;
     case 'takvim-gun': {
-      const sh = seciliAliskanlik(), gk = el.dataset.k;
-      if (sh.tur === 'evet') { degerYaz(sh, gk, tamam(sh, gk) ? 0 : 1); titret(); break; }
-      return miktarAc(sh, gk);
+      return gunAc(seciliAliskanlik(), el.dataset.k, seciliAliskanlik().tur === 'evet');
     }
     case 'yukari': tasi(el.dataset.id, -1); break;
     case 'asagi': tasi(el.dataset.id, 1); break;
@@ -882,7 +987,7 @@ document.addEventListener('click', e => {
     }
     case 'f-sil':
       if (!confirm(`"${taslak.ad}" ve tüm geçmişi silinsin mi? Geri alınamaz. (Silmek yerine Arşivle geçmişi saklar.)`)) return;
-      S.aliskanliklar = S.aliskanliklar.filter(x => x.id !== taslak.id); delete S.kayit[taslak.id];
+      S.aliskanliklar = S.aliskanliklar.filter(x => x.id !== taslak.id); delete S.kayit[taslak.id]; delete S.notlar[taslak.id];
       kaydet(); sayfacikKapat(); tost('Silindi'); break;
     case 'kapat': sayfacikKapat(); return;
     // miktar sayfacığı
@@ -897,9 +1002,11 @@ document.addEventListener('click', e => {
     }
     case 'm-kaydet': {
       const { h: mh, k: mk, kitap } = miktarHedef, once = tamam(mh, mk);
-      miktarYaz(mh, mk, Number($('#mDeger').value) || 0, kitap);
+      if (mh.tur === 'evet') degerYaz(mh, mk, miktarHedef.v ? 1 : 0);
+      else miktarYaz(mh, mk, Number($('#mDeger').value) || 0, kitap);
+      notYaz(mh, mk, $('#gNot').value.trim());
       sayfacikKapat();
-      if (!once && tamam(mh, mk)) tost(`✅ Hedef tamam! 🔥 ${zincir(mh)} gün`);
+      if (!once && tamam(mh, mk)) tost(mh.tur === 'evet' ? `✓ İşaretlendi · 🔥 ${zincir(mh)} ${zincirBirim(mh)}` : `✅ Hedef tamam! 🔥 ${zincir(mh)} ${zincirBirim(mh)}`);
       break;
     }
     // kitaplar
@@ -957,6 +1064,7 @@ document.addEventListener('click', e => {
       S = bosDurum(); kaydet(); tost('Tüm veriler silindi'); break;
     default: return;
   }
+  rozetKontrol();
   ciz();
 });
 
@@ -971,7 +1079,7 @@ document.addEventListener('change', e => {
 });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && !$('#perde').hidden) sayfacikKapat();
-  if (e.key === 'Enter' && !$('#perde').hidden) {
+  if (e.key === 'Enter' && !$('#perde').hidden && e.target.tagName !== 'TEXTAREA') {
     const b = document.querySelector('[data-is="m-kaydet"], [data-is="f-kaydet"], [data-is="k-kaydet"], [data-is="ks-kaydet"]');
     if (b) { e.preventDefault(); b.click(); }
   }
@@ -1007,7 +1115,7 @@ async function yedekYukle(dosya) {
     const bildirim = S.ayar.bildirim;
     delete v.uygulama; delete v.tarih;
     S = birlestir(v); S.ayar.bildirim = bildirim;
-    kaydet(); U.secili = null; tost('Yedek yüklendi'); ciz();
+    kaydet(); rozetKontrol(true); U.secili = null; tost('Yedek yüklendi'); ciz();
   } catch (e) { tost('Bu dosya Zincir yedeği değil'); }
 }
 
@@ -1132,6 +1240,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') { gunDegistiMi(); if ($('#perde').hidden) ciz(); hatirlatKontrol(); }
 });
 setInterval(() => { if (gunDegistiMi() && $('#perde').hidden) ciz(); hatirlatKontrol(); }, 60 * 1000);
+rozetKontrol(true);   // geçmişte zaten kazanılmış rozetleri sessizce işle
 ciz();
 hatirlatKontrol();
 durumuSwyeYaz();

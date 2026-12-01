@@ -278,6 +278,42 @@ table.zt th.mola { color: #69b1ff; }
 .kitap-alt b { color: var(--yazi); }
 .bos.kucuk { padding: 20px; background: var(--kart); border-radius: var(--r); font-size: 14px; }
 
+/* Gün notu */
+.not-isaret { font-size: 12px; }
+.takvim .g.n::before { content: ""; position: absolute; z-index: 2; bottom: 6%; left: 50%; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--yazi); box-shadow: 0 0 0 1.5px var(--kart); }
+textarea#gNot { width: 100%; background: var(--kart2); border: 1.5px solid transparent; border-radius: 12px; padding: 11px 12px; color: var(--yazi); font: inherit; resize: vertical; outline: none; }
+textarea#gNot:focus { border-color: var(--vurgu); }
+.genis-tik { width: 100%; padding: 16px; border-radius: 14px; background: var(--kart2); border: 2px solid var(--cizgi); font-size: 16px; }
+.genis-tik.d { background: var(--c); border-color: var(--c); color: #15171d; }
+.not-oge .m { white-space: pre-wrap; word-break: break-word; }
+.not-oge .m small { margin-bottom: 3px; }
+
+/* Rozetler */
+.hedef-kutu { background: var(--kart); border-radius: var(--r); padding: 12px 14px; margin-top: 10px; }
+.hk-ust { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--soluk); flex-wrap: wrap; }
+.hk-ust b { color: var(--yazi); }
+.hedef-kutu .cubuk { height: 6px; background: var(--kart2); border-radius: 99px; overflow: hidden; margin: 8px 0 4px; }
+.hedef-kutu .dolu { height: 100%; background: var(--c); border-radius: 99px; }
+.hedef-kutu button { margin-top: 6px; color: var(--vurgu); font-weight: 700; font-size: 13px; padding: 4px 0; }
+.rozetler { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 8px; }
+.rozet { background: var(--kart2); border-radius: 14px; padding: 10px 4px; text-align: center; opacity: .45; }
+.rozet.ok { opacity: 1; background: color-mix(in srgb, var(--c) 18%, var(--kart2)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c) 60%, transparent); }
+.rozet .r-ikon { font-size: 24px; line-height: 1.2; filter: grayscale(1); }
+.rozet.ok .r-ikon { filter: none; }
+.rozet .r-ad { font-size: 12px; font-weight: 700; margin-top: 3px; }
+.rozet .r-tarih { font-size: 10px; color: var(--soluk); min-height: 13px; }
+.kutlama { position: relative; text-align: center; padding: 18px 0 0; overflow: hidden; }
+.kutlama h3 { font-size: 22px; margin: 14px 0 4px; }
+.kutlama p { color: var(--soluk); margin: 0 0 18px; }
+.rozet-buyuk { width: 96px; height: 96px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center; font-size: 48px;
+  background: radial-gradient(circle, color-mix(in srgb, var(--c) 45%, var(--kart)) 0%, var(--kart2) 70%);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 55%, transparent), 0 0 40px color-mix(in srgb, var(--c) 45%, transparent);
+  animation: zipla .7s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes zipla { from { transform: scale(.2) rotate(-25deg); opacity: 0; } }
+.konfeti { position: absolute; inset: 0; pointer-events: none; }
+.konfeti i { position: absolute; top: -12px; width: 7px; height: 12px; border-radius: 2px; animation: dus 1.8s ease-in forwards; }
+@keyframes dus { to { top: 110%; transform: rotate(540deg); opacity: .2; } }
+
 @media (max-width: 360px) {
   .ozet.dort { grid-template-columns: repeat(2, 1fr); }
 }

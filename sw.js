@@ -1,5 +1,5 @@
 // Zincir service worker: çevrimdışı çalışma + hatırlatıcı bildirimi
-const SURUM = 'zincir-v4';
+const SURUM = 'zincir-v5';
 const DOSYALAR = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
 
