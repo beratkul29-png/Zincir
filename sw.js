@@ -1,5 +1,5 @@
 // Zincir service worker: çevrimdışı çalışma + hatırlatıcı bildirimi
-const SURUM = 'zincir-v3';
+const SURUM = 'zincir-v4';
 const DOSYALAR = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
 
@@ -49,10 +49,13 @@ async function arkaPlanHatirlat() {
   const bugun = `${simdi.getFullYear()}-${p(simdi.getMonth() + 1)}-${p(simdi.getDate())}`;
   const saat = `${p(simdi.getHours())}:${p(simdi.getMinutes())}`;
   if ((d.mola || []).includes(bugun)) return;               // mola günü: hatırlatma yok
-  const hg = (simdi.getDay() + 6) % 7;                         // 0 = Pazartesi
+  const pzt = new Date(simdi); pzt.setDate(pzt.getDate() - (pzt.getDay() + 6) % 7);
+  const hafta = `${pzt.getFullYear()}-${p(pzt.getMonth() + 1)}-${p(pzt.getDate())}`;
   const yapilan = d.gun === bugun ? d.yapilan : [];
   const giden = d.bildirilen && d.bildirilen.gun === bugun ? d.bildirilen.ids : [];
-  const yeni = d.hepsi.filter(h => h.saat <= saat && (!h.gunler || h.gunler.includes(hg))
+  // Haftalık alışkanlık, bu haftanın hedefi tuttuysa hatırlatılmaz
+  const haftaTamam = h => h.haftada && (d.hafta === hafta ? h.buHafta : 0) >= h.haftada;
+  const yeni = d.hepsi.filter(h => h.saat <= saat && !haftaTamam(h)
     && !yapilan.includes(h.id) && !giden.includes(h.id));
   if (!yeni.length) return;
   await self.registration.showNotification(yeni.length === 1 ? `${yeni[0].ad} zamanı ⏰` : 'Zinciri kırma! ⛓', {

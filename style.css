@@ -245,6 +245,13 @@ table.zt td.h.m i { background: color-mix(in srgb, #69b1ff 40%, var(--kart2)); }
 table.zt td.h.bag::after { content: ""; position: absolute; left: 50%; width: 24px; top: 50%; height: 6px; margin-top: -3px; background: var(--c); }
 table.zt th.mola { color: #69b1ff; }
 
+.sayac { display: flex; align-items: center; gap: 10px; background: var(--kart2); border-radius: 12px; padding: 8px; margin-top: 10px; }
+.sayac button { width: 40px; height: 40px; border-radius: 10px; background: var(--kart); font-size: 20px; font-weight: 700; flex: none; }
+.sayac button:disabled { opacity: .3; }
+.sayac div { flex: 1; text-align: center; }
+.sayac small { display: block; font-size: 11px; color: var(--soluk); }
+.kutu .s small, table.zt td.sn small { font-size: 11px; color: var(--soluk); font-weight: 500; }
+
 /* Form: günler, küçük düğmeler */
 .gunler { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
 .gunler button { padding: 9px 0; border-radius: 10px; background: var(--kart2); font-size: 12px; color: var(--soluk); }
