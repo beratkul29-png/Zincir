@@ -11,6 +11,25 @@
   --r: 16px;
   --alt: env(safe-area-inset-bottom, 0px);
 }
+/* Açık tema (elle ya da telefon açık moddaysa "Telefona göre") */
+:root[data-tema="acik"] {
+  --zemin: #f6f4fb; --kart: #ffffff; --kart2: #ece9f3; --cizgi: #dcd8e6; --yazi: #1d1b26; --soluk: #6e6a7c;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: light) {
+  :root[data-tema="sistem"] {
+    --zemin: #f6f4fb; --kart: #ffffff; --kart2: #ece9f3; --cizgi: #dcd8e6; --yazi: #1d1b26; --soluk: #6e6a7c;
+    color-scheme: light;
+  }
+}
+:root[data-tema="acik"] :is(.kart, .pano-kart, .kutu, .grup, .takvim, .grafik, .liste, .kitap-kart, .hedef-kutu, .gun-sec, .yil-kap, .tablo-kap, .yil-kutu, .cip, .seg, .mini-seg) {
+  box-shadow: 0 1px 3px rgba(40, 30, 80, .08);
+}
+@media (prefers-color-scheme: light) {
+  :root[data-tema="sistem"] :is(.kart, .pano-kart, .kutu, .grup, .takvim, .grafik, .liste, .kitap-kart, .hedef-kutu, .gun-sec, .yil-kap, .tablo-kap, .yil-kutu, .cip, .seg, .mini-seg) {
+    box-shadow: 0 1px 3px rgba(40, 30, 80, .08);
+  }
+}
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; background: var(--zemin); color: var(--yazi); }
 body {
@@ -39,7 +58,7 @@ h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: var
 .alt-menu {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
   display: grid; grid-template-columns: repeat(5, 1fr);
-  background: rgba(20,22,28,.96); backdrop-filter: blur(10px);
+  background: color-mix(in srgb, var(--zemin) 94%, transparent); backdrop-filter: blur(10px);
   border-top: 1px solid var(--cizgi);
   padding-bottom: var(--alt);
 }
@@ -217,7 +236,7 @@ table.zt td.sn { font-weight: 800; padding: 0 12px 0 8px; font-size: 13px; white
 .hizli { display: flex; gap: 8px; margin-top: 10px; }
 .hizli button { flex: 1; padding: 10px 0; border-radius: 12px; background: var(--kart2); font-weight: 700; }
 
-.tost { position: fixed; left: 50%; bottom: calc(96px + var(--alt)); transform: translateX(-50%) translateY(20px); background: var(--yazi); color: #15171d; padding: 10px 16px; border-radius: 12px; font-weight: 600; font-size: 14px; opacity: 0; pointer-events: none; transition: all .25s; z-index: 30; max-width: 90vw; text-align: center; }
+.tost { position: fixed; left: 50%; bottom: calc(96px + var(--alt)); transform: translateX(-50%) translateY(20px); background: var(--yazi); color: var(--zemin); padding: 10px 16px; border-radius: 12px; font-weight: 600; font-size: 14px; opacity: 0; pointer-events: none; transition: all .25s; z-index: 30; max-width: 90vw; text-align: center; }
 .tost.goster { opacity: 1; transform: translateX(-50%) translateY(0); }
 
 /* Plan dışı / mola */
@@ -310,6 +329,47 @@ table.zt th.mola { color: #69b1ff; }
 .izgara i.sec { outline: 1.5px solid var(--yazi); outline-offset: 0; }
 .grafik text.deger { fill: var(--yazi); font-weight: 700; }
 .renkler button { width: 30px; height: 30px; }
+
+/* İlerleme halkalı simge ve seri rozeti */
+.halka-ikon { --p: 0; position: relative; width: 44px; height: 44px; flex: none; border-radius: 50%;
+  background: conic-gradient(var(--c) calc(var(--p) * 1%), color-mix(in srgb, var(--c) 22%, var(--kart2)) 0); transition: transform .1s; }
+.halka-ikon::before { content: ""; position: absolute; inset: 3.5px; border-radius: 50%; background: color-mix(in srgb, var(--c) 14%, var(--kart)); }
+.halka-ikon span { position: relative; font-size: 21px; display: grid; place-items: center; height: 100%; }
+.halka-ikon.tam::before { background: color-mix(in srgb, var(--c) 30%, var(--kart)); }
+.halka-ikon:active { transform: scale(.9); }
+.seri { flex: none; margin-left: auto; font-size: 12px; font-weight: 700; padding: 4px 8px; border-radius: 99px; background: var(--kart2); white-space: nowrap; }
+.seri small { font-size: 9px; color: var(--soluk); margin-left: 1px; }
+
+/* Yıl ızgarası: yuvarlak noktalar */
+.izgara.yil52 { grid-template-columns: repeat(52, 1fr); gap: 1.5px; }
+.izgara.yil52 i { border-radius: 50%; }
+
+/* Ay panosu: yan yana kartlar */
+.ay-pano { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+.ay-kart { margin: 0; padding: 10px; display: flex; flex-direction: column; min-width: 0; }
+.ay-kart .pk-ust { margin-bottom: 6px; }
+.ay-kart .m { cursor: pointer; min-width: 0; margin-bottom: 8px; }
+.ay-kart .ad { font-weight: 700; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ay-kart .alt { font-size: 11px; color: var(--soluk); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ay-kart .alt.soluk { opacity: .75; }
+.ay-izgara { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; margin-top: auto; align-items: start; align-content: start; }
+.ay-izgara i { aspect-ratio: 1; min-width: 0; border-radius: 4px; background: var(--kart2); }
+.ay-izgara i.d { background: var(--c); }
+.ay-izgara i.v { background: color-mix(in srgb, var(--c) calc(var(--o) * 1%), var(--kart2)); }
+.ay-izgara i.m { background: color-mix(in srgb, #69b1ff 35%, var(--kart2)); }
+.ay-izgara i.gel { background: color-mix(in srgb, var(--kart2) 45%, transparent); }
+.ay-izgara i.yer { background: transparent; }
+.ay-izgara i.sec { outline: 1.5px solid var(--yazi); }
+.izgara i.yer { background: transparent; }
+
+/* İstatistik yıl kutusu */
+.yil-kutu { --c: var(--vurgu); background: var(--kart); border-radius: var(--r); padding: 12px; margin-top: 14px; }
+.g-baslik { font-size: 12px; color: var(--soluk); margin: 0 4px 6px; }
+
+/* Gün penceresi araçları, paylaşım */
+.gun-araclar { display: flex; gap: 8px; margin: -4px 0 12px; }
+.gun-araclar button { flex: 1; padding: 9px 6px; border-radius: 10px; background: var(--kart2); font-size: 13px; color: var(--soluk); }
+.p-tuval { width: 100%; height: auto; border-radius: 14px; display: block; }
 
 /* Gün notu */
 .not-isaret { font-size: 12px; }
