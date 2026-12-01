@@ -3,8 +3,11 @@
 
 // ---------- Veri ----------
 const ANAHTAR = 'zincir.v1';
-const RENKLER = ['#ff7a45', '#ffc53d', '#73d13d', '#36cfc9', '#4096ff', '#9254de', '#f759ab', '#ff4d4f'];
-const EMOJILER = ['📖', '🏃', '💧', '🧘', '💪', '🕌', '✍️', '🎸', '🥗', '😴', '🚭', '🧠', '🎬', '🇬🇧', '🚶', '☀️'];
+const RENKLER = ['#ff7a45', '#ffc53d', '#fadb14', '#a0d911', '#73d13d', '#13c2c2', '#36cfc9', '#4096ff',
+  '#2f54eb', '#9254de', '#c41d7f', '#f759ab', '#ff4d4f', '#d4b106', '#8c8c8c', '#e6e6e6'];
+const EMOJILER = ['📖', '📚', '✍️', '🧠', '🇬🇧', '🎓', '🏃', '🚶', '🚴', '🏊', '💪', '🧘', '⚽', '🏀',
+  '💧', '🥗', '🍎', '🥦', '☕', '🚭', '🍺', '🍬', '📵', '😴', '🛏️', '☀️', '🌙', '🕌', '🤲', '❤️',
+  '💊', '🦷', '🧴', '🧹', '🧺', '🪴', '🐶', '💰', '💻', '🎸', '🎹', '🎨', '📷', '🎬', '🎧', '👨‍👩‍👧', '📞', '⭐'];
 const AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
 const GUNLER = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
 const GUN_UZUN = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
@@ -439,8 +442,11 @@ function bugunSayfasi() {
       <div class="yazi"><span>${yapilan} / ${plan.length} tamamlandı</span><span>%${yuzde}</span></div></div>`;
   }
   h += yedekUyarisi() + hatirlatmaUyarisi();
-  h += plan.length ? `<h2>Alışkanlıklar</h2>` + plan.map(x => kart(x, k)).join('') : `<p class="not" style="margin-top:16px">Bu gün için planlı alışkanlık yok.</p>`;
-  if (disi.length) h += `<h2>Bu haftanın hedefi tamam ✓</h2>` + disi.map(x => kart(x, k, true)).join('');
+  const pano = S.ayar.anaGorunum === 'pano', kartCiz = pano ? panoKart : kart;
+  h += `<div class="baslik-sat"><h2>Alışkanlıklar</h2>
+    <div class="mini-seg"><button class="${pano ? '' : 'aktif'}" data-is="gorunum" data-v="liste" aria-label="Liste görünümü">☰ Liste</button><button class="${pano ? 'aktif' : ''}" data-is="gorunum" data-v="pano" aria-label="Pano görünümü">▦ Pano</button></div></div>`;
+  h += plan.length ? plan.map(x => kartCiz(x, k)).join('') : `<p class="not">Bu gün için bekleyen alışkanlık yok.</p>`;
+  if (disi.length) h += `<h2>Bu haftanın hedefi tamam ✓</h2>` + disi.map(x => kartCiz(x, k, true)).join('');
   if (!mola && l.length) h += `<button class="mola-btn" data-is="mola">❄ ${bugunMu ? 'Bugünü' : 'Bu günü'} mola yap <small>hasta, yolda… zincir kırılmaz</small></button>`;
   return h;
 }
@@ -481,6 +487,41 @@ function kart(h, k, plansiz) {
     <div class="bilgi" data-is="gun-ac" data-id="${h.id}"><div class="ad">${kac(h.ad)}${notu(h, k) ? ' <span class="not-isaret">📝</span>' : ''}</div>
       <div class="alt">${altYazi}</div>${kitapSatir}<div class="mini">${miniZincir(h)}</div></div>
     ${eylem}</div>`;
+}
+
+// Pano kartı: alışkanlığın son 20 haftası kare ızgara olarak (sütun = hafta, satır = Pzt…Paz)
+const PANO_HAFTA = 20;
+function izgara(h, sonGun) {
+  const bas = gunEkle(haftaBasi(sonGun), -7 * (PANO_HAFTA - 1)), bk = anah(bugun()), sk = anah(U.gun);
+  let s = '';
+  for (let w = 0; w < PANO_HAFTA; w++) {
+    for (let i = 0; i < 7; i++) {
+      const d = gunEkle(bas, w * 7 + i), k = anah(d);
+      if (k > bk) { s += `<i class="gel"></i>`; continue; }
+      const v = deger(h, k), sin = k === sk ? ' sec' : '';
+      if (tamam(h, k)) s += `<i class="d${sin}"></i>`;
+      else if (v > 0) s += `<i class="v${sin}" style="--o:${Math.round(20 + 50 * v / hedef(h))}"></i>`;
+      else s += `<i class="${molaMi(k) ? 'm' : ''}${sin}"></i>`;
+    }
+  }
+  return s;
+}
+function panoKart(h, k, soluk) {
+  const v = deger(h, k), d = tamam(h, k), z = zincir(h);
+  let alt = `🔥 <b>${z}</b> ${zincirBirim(h)}`;
+  if (haftalik(h)) { const r = haftaSonucu(h, haftaBasi(U.gun)); alt += ` · bu hafta <b>${r.yapilan}/${r.gereken}</b>`; }
+  const eylem = h.tur === 'evet'
+    ? `<button class="tik kucuk ${d ? 'd' : ''}" data-is="tik" data-id="${h.id}" aria-label="İşaretle">✓</button>`
+    : `<button class="pano-deger ${d ? 'd' : ''}" data-is="miktar" data-id="${h.id}"><b>${sayi(v)}</b>/${sayi(hedef(h))} <small>${kac(h.birim || '')}</small></button>
+       <button class="tik kucuk arti" data-is="arti" data-id="${h.id}" aria-label="Artır">+</button>`;
+  return `<div class="pano-kart ${d ? 'tamam' : ''} ${soluk ? 'plansiz' : ''}" style="--c:${h.renk}">
+    <div class="pk-ust">
+      <button class="ikon" data-is="duzenle" data-id="${h.id}" aria-label="Düzenle">${kac(h.emoji)}</button>
+      <div class="m" data-is="gun-ac" data-id="${h.id}"><div class="ad">${kac(h.ad)}${notu(h, k) ? ' <span class="not-isaret">📝</span>' : ''}</div>
+        <div class="alt">${h.aciklama ? kac(h.aciklama) : alt}</div></div>
+      ${eylem}</div>
+    <div class="izgara">${izgara(h, U.gun)}</div>
+    ${h.aciklama ? `<div class="pk-alt">${alt}</div>` : ''}</div>`;
 }
 
 function yedekUyarisi() {
@@ -730,11 +771,48 @@ function istatistikSayfasi() {
     ${kutu('Bu yıl', toplam(h, new Date(bg.getFullYear(), 0, 1), bg))}
     ${kutu('Tüm zamanlar' + (ilk ? ` · ${kisaTarih(coz(ilk))} ${coz(ilk).getFullYear()} itibarıyla` : ''), toplam(h, ilk ? coz(ilk) : bg, bg), true)}
   </div>`;
-  s += segment('idon', [['gun', 'Günlük'], ['hafta', 'Haftalık'], ['ay', 'Aylık'], ['yil', 'Yıllık']], U.iDonem);
+  s += oranBolumu(h);
+  s += `<h2>Toplamlar</h2>` + segment('idon', [['gun', 'Günlük'], ['hafta', 'Haftalık'], ['ay', 'Aylık'], ['yil', 'Yıllık']], U.iDonem);
   const d = donemler(h);
   s += grafik(d, h) + `<div class="liste"><div class="sat"><span>Dönem</span><span>Toplam</span><span>Ort./gün</span></div>` +
     d.slice().reverse().map(x => `<div class="sat"><span>${x.uzun}</span><span>${sayi(x.t)} ${b}</span><span>${sayi(Math.round(x.t / x.gunSay * 10) / 10)}</span></div>`).join('') + `</div>`;
   return s;
+}
+
+// Tamamlama oranı: son 12 ayın başarı yüzdesi (çizgi) + özet sayılar
+function oranBolumu(h) {
+  const bg = bugun(), ilk = ilkKayit(h);
+  const ilkGun = ilk ? coz(ilk) : bg;
+  // Bugün henüz yapılmadıysa gün bitmedi: orana katma
+  const sonGun = tamam(h, anah(bg)) ? bg : gunEkle(bg, -1);
+  const noktalar = [];
+  for (let i = 11; i >= 0; i--) {
+    const bas = new Date(bg.getFullYear(), bg.getMonth() - i, 1), son = ayBitis(bas);
+    const a = bas < ilkGun ? ilkGun : bas, b = son > sonGun ? sonGun : son;
+    if (b < a) continue;                              // alışkanlıktan önceki ya da henüz başlamamış ay
+    noktalar.push({ e: AYLAR[bas.getMonth()].slice(0, 3), y: basari(h, a, b) });
+  }
+  const genel = ilk && sonGun >= ilkGun ? basari(h, ilkGun, sonGun) : 0;
+  const toplamGun = Object.keys(S.kayit[h.id] || {}).filter(k => tamam(h, k)).length;
+  let s = `<h2>Tamamlama oranı</h2><div class="ozet dort">
+    <div class="kutu"><div class="e">Genel</div><div class="s">%${genel}</div></div>
+    <div class="kutu"><div class="e">Zincir</div><div class="s">${zincir(h)}<small>${zincirBirim(h)}</small></div></div>
+    <div class="kutu"><div class="e">En uzun</div><div class="s">${enUzun(h)}<small>${zincirBirim(h)}</small></div></div>
+    <div class="kutu"><div class="e">Yapılan</div><div class="s">${toplamGun}<small>gün</small></div></div></div>`;
+  if (noktalar.length < 2) return s + `<p class="not">Grafik için en az iki aylık veri gerekiyor.</p>`;
+  const G = 340, Y = 130, sol = 26, alt = 18, ust = 12, n = noktalar.length;
+  const x = i => sol + (G - sol - 8) * i / (n - 1), y = v => ust + (Y - alt - ust) * (1 - v / 100);
+  const yol = noktalar.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.y).toFixed(1)}`).join(' ');
+  let g = `<div class="grafik"><svg viewBox="0 0 ${G} ${Y}" role="img" aria-label="Aylık tamamlama oranı">`;
+  for (const v of [0, 50, 100]) g += `<line x1="${sol}" x2="${G - 8}" y1="${y(v)}" y2="${y(v)}" stroke="var(--cizgi)" stroke-dasharray="${v ? '3 4' : ''}"/><text x="${sol - 4}" y="${y(v) + 3}" text-anchor="end">%${v}</text>`;
+  g += `<path d="${yol} L${x(n - 1)},${y(0)} L${x(0)},${y(0)} Z" fill="${h.renk}" opacity=".15"/>`;
+  g += `<path d="${yol}" fill="none" stroke="${h.renk}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+  noktalar.forEach((p, i) => {
+    g += `<circle cx="${x(i)}" cy="${y(p.y)}" r="3.5" fill="${h.renk}"/>`;
+    g += `<text x="${x(i)}" y="${Y - 4}" text-anchor="middle">${p.e}</text>`;
+    if (i === n - 1 || n <= 6) g += `<text x="${x(i)}" y="${y(p.y) - 7}" text-anchor="middle" class="deger">%${p.y}</text>`;
+  });
+  return s + g + `</svg></div>`;
 }
 
 function donemler(h) {
@@ -842,9 +920,11 @@ function formCiz() {
   const t = taslak;
   sayfacikAc(`<h3>${t.id ? 'Alışkanlığı düzenle' : 'Yeni alışkanlık'}</h3>
     <div class="alan"><label>Ad</label><div class="yan3">
-      <input type="text" id="fEmoji" value="${kac(t.emoji)}" maxlength="4" style="text-align:center;font-size:22px">
+      <input type="text" id="fEmoji" value="${kac(t.emoji)}" maxlength="8" style="text-align:center;font-size:22px">
       <input type="text" id="fAd" value="${kac(t.ad)}" placeholder="Örn. Kitap okumak" maxlength="40"></div>
       <div class="emojiler">${EMOJILER.map(e => `<button data-is="f-emoji" data-v="${e}">${e}</button>`).join('')}</div></div>
+    <div class="alan"><label>Açıklama <span class="soluk">(isteğe bağlı)</span></label>
+      <input type="text" id="fAcik" value="${kac(t.aciklama || '')}" placeholder="Örn. Yatmadan önce en az 20 sayfa" maxlength="80"></div>
     <div class="alan"><label>Renk</label><div class="renkler">${RENKLER.map(r =>
       `<button style="background:${r}" class="${r === t.renk ? 'aktif' : ''}" data-is="f-renk" data-v="${r}"></button>`).join('')}</div></div>
     <div class="alan"><label>Haftada kaç gün?</label>
@@ -872,6 +952,7 @@ function formCiz() {
 function formOku() {
   const t = taslak;
   t.ad = $('#fAd').value.trim(); t.emoji = $('#fEmoji').value.trim() || '⭐';
+  t.aciklama = $('#fAcik').value.trim();
   t.saat = $('#fSaat').value || '';
   if ($('#fBirim')) { t.birim = $('#fBirim').value.trim(); t.hedef = Number($('#fHedef').value) || 1; t.adim = Number($('#fAdim').value) || 1; }
 }
@@ -938,6 +1019,7 @@ document.addEventListener('click', e => {
     }
     case 'eksi': miktarYaz(h, k, deger(h, k) - (Number(h.adim) || 1)); break;
     case 'miktar': return gunAc(h, k);
+    case 'gorunum': S.ayar.anaGorunum = el.dataset.v; kaydet(); break;
     case 'gun-ac': return gunAc(h, k, true);
     case 'rozetler': return rozetlerAc();
     case 'g-tik':
