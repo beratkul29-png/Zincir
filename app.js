@@ -754,11 +754,12 @@ function formCiz() {
       <div class="emojiler">${EMOJILER.map(e => `<button data-is="f-emoji" data-v="${e}">${e}</button>`).join('')}</div></div>
     <div class="alan"><label>Renk</label><div class="renkler">${RENKLER.map(r =>
       `<button style="background:${r}" class="${r === t.renk ? 'aktif' : ''}" data-is="f-renk" data-v="${r}"></button>`).join('')}</div></div>
-    <div class="alan"><label>Ne sıklıkla?</label>
-      ${segment('f-sik', [['her', 'Her gün'], ['hafta', 'Haftada birkaç gün']], haftalik(t) ? 'hafta' : 'her')}
-      ${haftalik(t) ? `<div class="sayac"><button data-is="f-hafta" data-v="-1" ${t.haftada <= 1 ? 'disabled' : ''}>−</button>
-        <div><b>Haftada ${t.haftada} gün</b><small>Hangi gün olduğu fark etmez; hafta hedefi tutarsa zincir 1 hafta uzar</small></div>
-        <button data-is="f-hafta" data-v="1" ${t.haftada >= 6 ? 'disabled' : ''}>+</button></div>` : ''}</div>
+    <div class="alan"><label>Haftada kaç gün?</label>
+      <div class="sayac"><button data-is="f-hafta" data-v="-1" ${haftalik(t) && t.haftada <= 1 ? 'disabled' : ''}>−</button>
+        <div><b>${haftalik(t) ? `Haftada ${t.haftada} gün` : 'Her gün (7/7)'}</b><small>${haftalik(t)
+          ? 'Hangi gün olduğu fark etmez; hafta hedefi tutarsa zincir 1 hafta uzar'
+          : 'Bir gün bile atlarsan zincir kırılır (mola günü hariç)'}</small></div>
+        <button data-is="f-hafta" data-v="1" ${!haftalik(t) ? 'disabled' : ''}>+</button></div></div>
     <div class="alan"><label>Nasıl takip edilsin?</label>
       ${segment('f-tur', [['evet', 'Yaptım / yapmadım'], ['miktar', 'Miktar (sayfa, dk…)']], t.tur)}</div>
     ${t.tur === 'miktar' ? `<div class="alan yan">
@@ -859,8 +860,12 @@ document.addEventListener('click', e => {
     case 'f-tur': formOku(); taslak.tur = el.dataset.v; return formCiz();
     case 'f-kitap': formOku(); taslak.kitap = !taslak.kitap; return formCiz();
     case 'f-saat-sil': formOku(); taslak.saat = ''; return formCiz();
-    case 'f-sik': formOku(); taslak.haftada = el.dataset.v === 'hafta' ? (taslak.haftada || 3) : null; return formCiz();
-    case 'f-hafta': formOku(); taslak.haftada = Math.min(6, Math.max(1, (taslak.haftada || 3) + Number(el.dataset.v))); return formCiz();
+    case 'f-hafta': {   // 1–6: haftalık hedef, 7: her gün (günlük zincir)
+      formOku();
+      const n = Math.min(7, Math.max(1, (haftalik(taslak) ? Number(taslak.haftada) : 7) + Number(el.dataset.v)));
+      taslak.haftada = n === 7 ? null : n;
+      return formCiz();
+    }
     case 'f-kaydet': {
       formOku();
       if (!taslak.ad) { tost('Bir ad yaz'); return; }
