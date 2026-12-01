@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14161c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Zincir">
+<title>Zincir</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="ust">
+  <div>
+    <div class="baslik">Zincir</div>
+    <div class="tarih" id="ustTarih"></div>
+  </div>
+  <div class="ust-zincir" id="ustZincir" title="Bugün tamamlanan"></div>
+</header>
+
+<main id="sayfa"></main>
+
+<button class="fab" id="fab" aria-label="Alışkanlık ekle">+</button>
+
+<nav class="alt-menu">
+  <button data-sayfa="bugun" class="aktif"><span>◉</span>Bugün</button>
+  <button data-sayfa="zincir"><span>⛓</span>Zincir</button>
+  <button data-sayfa="istatistik"><span>▥</span>İstatistik</button>
+  <button data-sayfa="ayarlar"><span>⚙</span>Ayarlar</button>
+</nav>
+
+<div class="perde" id="perde" hidden>
+  <div class="sayfacik" id="sayfacik"></div>
+</div>
+<div class="tost" id="tost"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
