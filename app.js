@@ -308,7 +308,48 @@ function notYaz(h, k, metin) {
 }
 
 // ---------- Rozetler ----------
-const ESIK_GUN = [3, 7, 14, 21, 30, 50, 75, 100, 150, 200, 250, 365, 500, 730, 1000];
+const ESIK_GUN = [3, 7, 14, 21, 30, 50, 75, 100, 150, 200, 250, 300, 365, 500, 730, 1000];
+// Büyük kilometre taşları: özel kutlama + telefon bildirimi + motive edici söz
+const BUYUK_GUN = {
+  7: { baslik: 'İlk hafta tamam!', ikon: '🎉', soz: 'Başlamak işin yarısıdır. Yedi gündür sözünü tutuyorsun.' },
+  30: { baslik: '1 ay oldu!', ikon: '🌙', soz: 'Otuz gün: artık bu bir deneme değil, bir alışkanlık.' },
+  100: { baslik: '100 gün!', ikon: '💯', soz: 'Üç haneli zincir. Çok az insan buraya kadar gelir.' },
+  200: { baslik: '200 gün!', ikon: '🚀', soz: 'İki yüz gün önceki sen bunu hayal bile edemezdi.' },
+  300: { baslik: '300 gün!', ikon: '⭐', soz: 'Bir yıla sadece 65 gün kaldı. Bırakmak için çok geç!' },
+  365: { baslik: '1 YIL!', ikon: '👑', soz: 'Bir yıl boyunca vazgeçmedin. Sen artık bu işin kendisisin.' },
+};
+const BUYUK_HAFTA = {
+  4: { baslik: '1 ay oldu!', ikon: '🌙', soz: 'Dört haftadır hedefini tutturuyorsun. Ritmini buldun.' },
+  26: { baslik: '6 ay!', ikon: '🚀', soz: 'Yarım yıl boyunca hiç hafta kaçırmadın.' },
+  52: { baslik: '1 YIL!', ikon: '👑', soz: 'Elli iki hafta, tek bir kırık yok. Efsane.' },
+};
+// Her gün değişen motive edici sözler (atasözleri ve kısa sözler)
+const SOZLER = [
+  'Damlaya damlaya göl olur.',
+  'Bugün attığın küçük adım, yarınki büyük farktır.',
+  'Zinciri kırma. Sadece bugünü kazan.',
+  'Sabreden derviş muradına ermiş.',
+  'Motivasyon başlatır, alışkanlık devam ettirir.',
+  'Mükemmel olmak zorunda değilsin, sadece bugün de yap.',
+  'Ağaç yaşken eğilir; alışkanlık da yeniyken korunur.',
+  'Her gün biraz, hiç durmadan.',
+  'Bin kilometrelik yol bile tek adımla başlar.',
+  'İstediğin hayat, her gün yaptığın şeylerin toplamı.',
+  'Yorulduğunda dinlen, vazgeçme.',
+  'Bugün canın istemese de yap; yarınki sen teşekkür edecek.',
+  'Az olsun, her gün olsun.',
+  'Disiplin, kendine verdiğin sözü tutmaktır.',
+  'İşleyen demir ışıldar.',
+  'Zor günde yapılan tik, kolay günde yapılan on tikten değerlidir.',
+  'Kendinle yarış, başkasıyla değil.',
+  'Bir gün değil, birinci gün.',
+  'Küçük kazançlar birikince büyük zafer olur.',
+  'Sen her gün geldikçe zincir uzar.',
+  'Bahane değil, bir adım daha.',
+  'Bugün bitmeden zinciri tamamla.',
+];
+const gununSozu = (d = bugun()) => SOZLER[Math.floor(d.getTime() / 864e5 + 0.5) % SOZLER.length];
+const buyukTas = (h, e) => (haftalik(h) ? BUYUK_HAFTA : BUYUK_GUN)[e] || null;
 const ESIK_HAFTA = [2, 4, 8, 12, 16, 26, 39, 52, 78, 104];
 const ESIK_KITAP = [1, 5, 10, 25, 50, 100];
 const ESIK_SAYFA = [1000, 2500, 5000, 10000, 25000, 50000];
@@ -326,7 +367,7 @@ function rozetListesi() {
   for (const h of aktifler()) {
     const en = Math.max(enUzun(h), zincir(h)), b = zincirBirim(h);
     for (const e of esikler(h)) l.push({ id: `${h.id}:z:${e}`, grup: `${h.emoji} ${h.ad}`, ikon: h.emoji, renk: h.renk, esik: e,
-      ad: `${e} ${b} zincir`, alt: h.ad, ok: en >= e });
+      ad: `${e} ${b} zincir`, alt: h.ad, ok: en >= e, buyuk: buyukTas(h, e) });
   }
   const biten = S.kitaplar.filter(b => b.durum === 'bitti').length, sayfa = toplamSayfa();
   if (S.kitaplar.length || kitapAliskanligi()) {
@@ -345,11 +386,19 @@ function rozetKontrol(sessiz) {
   for (const r of yeni) S.rozetler[r.id] = bk;
   kaydet();
   if (sessiz) return;
-  const enBuyuk = yeni.reduce((a, r) => (r.esik / (r.id.startsWith('k:s') ? 500 : 1)) > (a.esik / (a.id.startsWith('k:s') ? 500 : 1)) ? r : a);
+  // Büyük kilometre taşı varsa o kutlanır ve telefona bildirim de gider
+  const buyukler = yeni.filter(r => r.buyuk);
+  for (const r of buyukler) {
+    if (S.ayar.bildirim && 'Notification' in window && Notification.permission === 'granted')
+      bildirimGoster(`${r.buyuk.ikon} ${r.alt}: ${r.buyuk.baslik}`, `${r.esik} ${r.ad.split(' ')[1]} zincir! ${r.buyuk.soz}`, 'tas-' + r.id);
+  }
+  const havuz = buyukler.length ? buyukler : yeni;
+  const enBuyuk = havuz.reduce((a, r) => (r.esik / (r.id.startsWith('k:s') ? 500 : 1)) > (a.esik / (a.id.startsWith('k:s') ? 500 : 1)) ? r : a);
   kutla(enBuyuk, yeni.length - 1);
 }
 function kutla(r, digerleri) {
-  if (navigator.vibrate) navigator.vibrate([40, 60, 40, 60, 80]);
+  if (navigator.vibrate) navigator.vibrate(r.buyuk ? [60, 50, 60, 50, 60, 50, 200] : [40, 60, 40, 60, 80]);
+  if (r.buyuk) return tasKutla(r, digerleri);
   const renkler = ['#ff7a45', '#ffc53d', '#73d13d', '#4096ff', '#f759ab', '#9254de'];
   let konfeti = '';
   for (let i = 0; i < 36; i++) {
@@ -359,6 +408,22 @@ function kutla(r, digerleri) {
     <div class="rozet-buyuk" style="--c:${r.renk}">${kac(r.ikon)}</div>
     <h3>🏆 ${kac(r.ad)}!</h3><p>${kac(r.alt)}${digerleri > 0 ? ` · +${digerleri} rozet daha` : ''}</p>
     <div class="butonlar"><button class="btn" data-is="rozetler">Rozetlerim</button><button class="btn ana" data-is="kapat">Harika!</button></div></div>`);
+}
+// Büyük kilometre taşı: daha gösterişli kutlama, bol konfeti, söz kartı
+function tasKutla(r, digerleri) {
+  const renkler = [r.renk, '#ffc53d', '#ff7a45', '#73d13d', '#4096ff', '#f759ab', '#ffffff'];
+  let konfeti = '';
+  for (let i = 0; i < 70; i++) {
+    konfeti += `<i style="left:${Math.random() * 100}%;background:${renkler[i % renkler.length]};animation-delay:${(Math.random() * .9).toFixed(2)}s;animation-duration:${(1.6 + Math.random() * 1.4).toFixed(2)}s;transform:rotate(${Math.round(Math.random() * 360)}deg)"></i>`;
+  }
+  const birim = r.ad.split(' ')[1];
+  sayfacikAc(`<div class="kutlama tas"><div class="konfeti">${konfeti}</div>
+    <div class="tas-ust">${r.buyuk.ikon}</div>
+    <div class="tas-sayi" style="--c:${r.renk}">${r.esik}<small>${kac(birim)}</small></div>
+    <h3>${kac(r.buyuk.baslik)}</h3>
+    <p>${kac(r.ikon)} ${kac(r.alt)} zincirin ${r.esik} ${kac(birim)} oldu${digerleri > 0 ? ` · +${digerleri} rozet daha` : ''}</p>
+    <blockquote class="soz" style="--c:${r.renk}">“${kac(r.buyuk.soz)}”</blockquote>
+    <div class="butonlar"><button class="btn" data-is="rozetler">Rozetlerim</button><button class="btn ana" data-is="kapat">Devam! 🔥</button></div></div>`);
 }
 function rozetlerAc() {
   const l = rozetListesi(), kaz = l.filter(r => r.ok).length;
@@ -441,6 +506,7 @@ function bugunSayfasi() {
     h += `<div class="ilerleme"><div class="cubuk"><div class="dolu" style="width:${yuzde}%"></div></div>
       <div class="yazi"><span>${yapilan} / ${plan.length} tamamlandı</span><span>%${yuzde}</span></div></div>`;
   }
+  if (bugunMu) h += `<div class="gun-sozu">💬 <span>${kac(gununSozu())}</span></div>`;
   h += yedekUyarisi() + hatirlatmaUyarisi();
   const gor = anaGorunum(), kartCiz = gor === 'yil' ? panoKart : gor === 'ay' ? ayKart : kart;
   const sar = icerik => gor === 'ay' ? `<div class="ay-pano">${icerik}</div>` : icerik;
@@ -588,6 +654,14 @@ function zincirSayfasi() {
       <span>${sonraki ? `${sonraki - z} ${zincirBirim(h)} kaldı` : ''}</span></div>
     ${sonraki ? `<div class="cubuk"><div class="dolu" style="width:${Math.round((z - onceki) / (sonraki - onceki) * 100)}%"></div></div>` : ''}
     <button data-is="rozetler">Rozetlerim · ${kaz}/${tum.length} ›</button></div>`;
+  // Büyük kilometre taşları yolu: 7 · 30 · 100 · 200 · 300 · 1 yıl
+  const taslar = Object.entries(haftalik(h) ? BUYUK_HAFTA : BUYUK_GUN).map(([e, t]) => [Number(e), t]);
+  const en = Math.max(z, enUzun(h));
+  s += `<div class="tas-yolu" style="--c:${h.renk}">${taslar.map(([e, t]) => {
+    const ok = en >= e, aktif = !ok && taslar.find(([x]) => x > en)?.[0] === e;
+    return `<div class="tas ${ok ? 'ok' : ''} ${aktif ? 'siradaki' : ''}"><div class="t-ikon">${ok ? t.ikon : aktif ? '🎯' : '🔒'}</div>
+      <div class="t-ad">${e === 365 || (haftalik(h) && e === 52) ? '1 yıl' : e + (haftalik(h) ? ' hf' : '')}</div></div>`;
+  }).join('<i class="t-cizgi"></i>')}</div>`;
   return s + (U.zGorunum === 'ay' ? ayTakvimi(h) : yilHaritasi(h));
 }
 
@@ -935,6 +1009,9 @@ function ayarlarSayfasi() {
 
   <h2>Görünüm</h2>
   ${segment('tema', [['koyu', '🌙 Koyu'], ['acik', '☀️ Açık'], ['sistem', '📱 Telefona göre']], S.ayar.tema || 'koyu')}
+  <div class="tema-sec">${Object.entries(RENK_TEMALARI).map(([k, t]) =>
+    `<button class="${(S.ayar.renkTema || 'ates') === k ? 'aktif' : ''}" data-is="renkTema" data-v="${k}" style="--a:${t.v};--b:${t.v2};--z:${t.z[1]}">
+      <span class="tt"></span>${t.ad}</button>`).join('')}</div>
 
   <h2>Uygulama</h2>
   <div class="grup">
@@ -1157,6 +1234,7 @@ document.addEventListener('click', e => {
       return paylasCiz();
     case 'p-gonder': return paylasGonder();
     case 'tema': S.ayar.tema = el.dataset.v; kaydet(); temaUygula(); break;
+    case 'renkTema': S.ayar.renkTema = el.dataset.v; kaydet(); temaUygula(); titret(); break;
     case 'iyil-geri': U.iYil = (U.iYil || bugun().getFullYear()) - 1; break;
     case 'iyil-ileri': U.iYil = Math.min(bugun().getFullYear(), (U.iYil || bugun().getFullYear()) + 1); break;
     case 'gun-ac': return gunAc(h, k, true);
@@ -1350,10 +1428,10 @@ async function bildirimDegistir() {
   arkaPlanKaydi();
   bildirimGoster('Hatırlatıcı açık ⛓', 'Her alışkanlığın saati geldiğinde yapılmamışsa haber vereceğim.');
 }
-async function bildirimGoster(baslik, govde) {
+async function bildirimGoster(baslik, govde, etiket = 'gunluk') {
   try {
     const r = await navigator.serviceWorker?.getRegistration();
-    const sec = { body: govde, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: 'gunluk' };
+    const sec = { body: govde, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: etiket };
     if (r) await r.showNotification(baslik, sec); else new Notification(baslik, sec);
   } catch (e) { /* bildirim gösterilemedi */ }
 }
@@ -1377,8 +1455,12 @@ async function hatirlatKontrol() {
   const yeni = saatiGelenler().filter(h => !b.ids.includes(h.id));
   if (!yeni.length) return;
   b.ids.push(...yeni.map(h => h.id)); kaydet();
-  if (yeni.length === 1) bildirimGoster(`${yeni[0].emoji} ${yeni[0].ad} zamanı ⏰`, `Saat ${hSaat(yeni[0])}. Zinciri kırma! 🔥 ${zincir(yeni[0])} gün`);
-  else bildirimGoster('Zinciri kırma! ⛓', `Zamanı gelenler: ${yeni.map(h => h.emoji + ' ' + h.ad).join(', ')}`);
+  // Bugün yapınca büyük kilometre taşına ulaşacak olan varsa onu öne çıkar
+  const yaklasan = yeni.map(h => ({ h, t: haftalik(h) ? null : buyukTas(h, zincir(h) + 1) })).find(x => x.t);
+  if (yaklasan) bildirimGoster(`${yaklasan.h.emoji} Bugün ${zincir(yaklasan.h) + 1}. gün! ${yaklasan.t.ikon}`,
+    `${yaklasan.h.ad}: bugün yaparsan "${yaklasan.t.baslik}" rozetini alıyorsun. Kaçırma!`);
+  else if (yeni.length === 1) bildirimGoster(`${yeni[0].emoji} ${yeni[0].ad} zamanı ⏰`, `🔥 ${zincir(yeni[0])} ${zincirBirim(yeni[0])} zincir · ${gununSozu()}`);
+  else bildirimGoster('Zinciri kırma! ⛓', `${yeni.map(h => h.emoji + ' ' + h.ad).join(', ')} · ${gununSozu()}`);
 }
 // SW arka planda localStorage okuyamaz; ihtiyacı olan özeti önbelleğe yazıyoruz
 function durumuSwyeYaz() {
@@ -1395,6 +1477,7 @@ function durumuSwyeYaz() {
     })),
     yapilan: aktifler().filter(h => tamam(h, bk)).map(h => h.id),
     mola: Object.keys(S.mola).filter(k => k >= bk),
+    sozler: SOZLER,
   };
   caches.open('zincir-durum').then(c => c.put('durum', new Response(JSON.stringify(d)))).catch(() => {});
 }
@@ -1462,11 +1545,26 @@ document.addEventListener('visibilitychange', () => {
 });
 setInterval(() => { if (gunDegistiMi() && $('#perde').hidden) ciz(); hatirlatKontrol(); }, 60 * 1000);
 // Tema: koyu / açık / telefonun ayarına göre
+// Renk temaları: vurgu rengi + koyu modda zeminin tonu (açık modda zemin beyaz kalır, vurgu koyulaşır)
+const RENK_TEMALARI = {
+  ates: { ad: '🔥 Ateş', v: '#ff7a45', v2: '#ffc53d', av: '#e8590c', z: ['#14161c', '#1d2029', '#252935', '#2f3442'] },
+  okyanus: { ad: '🌊 Okyanus', v: '#36cfc9', v2: '#4096ff', av: '#0e8f8a', z: ['#0e151d', '#152130', '#1b2a3c', '#24364b'] },
+  orman: { ad: '🌲 Orman', v: '#73d13d', v2: '#d3f261', av: '#389e0d', z: ['#10160f', '#182217', '#1f2c1e', '#2a3a28'] },
+  gul: { ad: '🌸 Gül', v: '#f759ab', v2: '#ffadd2', av: '#c41d7f', z: ['#1a1218', '#251a23', '#30212d', '#3d2a3a'] },
+  gece: { ad: '🔮 Gece', v: '#b37feb', v2: '#85a5ff', av: '#722ed1', z: ['#13111c', '#1c1929', '#252136', '#302b45'] },
+  altin: { ad: '👑 Altın', v: '#ffc53d', v2: '#fff1b8', av: '#ad6800', z: ['#16140e', '#211e15', '#2b271b', '#383224'] },
+};
 function temaUygula() {
-  const t = S.ayar.tema || 'koyu';
-  document.documentElement.dataset.tema = t;
+  const t = S.ayar.tema || 'koyu', rt = RENK_TEMALARI[S.ayar.renkTema] || RENK_TEMALARI.ates;
+  const kok = document.documentElement;
+  kok.dataset.tema = t;
   const acik = t === 'acik' || (t === 'sistem' && matchMedia('(prefers-color-scheme: light)').matches);
-  document.querySelector('meta[name="theme-color"]').setAttribute('content', acik ? '#f6f4fb' : '#14161c');
+  kok.style.setProperty('--vurgu', acik ? rt.av : rt.v);
+  kok.style.setProperty('--vurgu2', acik ? rt.v : rt.v2);
+  for (const [i, ad] of ['--zemin', '--kart', '--kart2', '--cizgi'].entries()) {
+    if (acik) kok.style.removeProperty(ad); else kok.style.setProperty(ad, rt.z[i]);
+  }
+  document.querySelector('meta[name="theme-color"]').setAttribute('content', acik ? '#f6f4fb' : rt.z[0]);
 }
 matchMedia('(prefers-color-scheme: light)').addEventListener?.('change', temaUygula);
 temaUygula();

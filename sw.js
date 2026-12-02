@@ -1,5 +1,5 @@
 // Zincir service worker: çevrimdışı çalışma + hatırlatıcı bildirimi
-const SURUM = 'zincir-v7';
+const SURUM = 'zincir-v8';
 const DOSYALAR = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
 
@@ -58,8 +58,10 @@ async function arkaPlanHatirlat() {
   const yeni = d.hepsi.filter(h => h.saat <= saat && !haftaTamam(h)
     && !yapilan.includes(h.id) && !giden.includes(h.id));
   if (!yeni.length) return;
+  const sozler = Array.isArray(d.sozler) && d.sozler.length ? d.sozler : ['Zinciri kırma!'];
+  const soz = sozler[Math.floor(new Date(simdi.getFullYear(), simdi.getMonth(), simdi.getDate()).getTime() / 864e5 + 0.5) % sozler.length];
   await self.registration.showNotification(yeni.length === 1 ? `${yeni[0].ad} zamanı ⏰` : 'Zinciri kırma! ⛓', {
-    body: yeni.length === 1 ? 'Zinciri kırma!' : 'Zamanı gelenler: ' + yeni.map(h => h.ad).join(', '),
+    body: yeni.length === 1 ? soz : yeni.map(h => h.ad).join(', ') + ' · ' + soz,
     icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: 'gunluk'
   });
   d.bildirilen = { gun: bugun, ids: [...giden, ...yeni.map(h => h.id)] };
