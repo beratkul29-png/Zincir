@@ -444,3 +444,8 @@ textarea#gNot:focus { border-color: var(--vurgu); }
   border: 2px solid transparent; display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .tema-sec button.aktif { border-color: var(--a); }
 .tema-sec .tt { width: 100%; height: 8px; border-radius: 99px; background: linear-gradient(90deg, var(--a), var(--b)); }
+/* Günlere dokunup değer/not girme */
+[data-is="gun-git"] { cursor: pointer; }
+.ay-izgara i.nt, .izgara i.nt { position: relative; }
+.ay-izgara i.nt::after, .izgara i.nt::after { content: ""; position: absolute; right: 1px; top: 1px; width: 5px; height: 5px; border-radius: 50%; background: var(--yazi); }
+

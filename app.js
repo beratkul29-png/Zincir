@@ -524,7 +524,7 @@ function miniZincir(h) {
   let s = '';
   for (let i = 6; i >= 0; i--) {
     const d = gunEkle(U.gun, -i), k = anah(d), st = durum(h, d);
-    s += `<i class="${st === 'd' ? 'd' : st === 'm' ? 'm' : st === 'p' ? 'p' : ''} ${i === 0 ? 'bugun' : ''}"></i>`;
+    s += `<i class="${st === 'd' ? 'd' : st === 'm' ? 'm' : st === 'p' ? 'p' : ''} ${i === 0 ? 'bugun' : ''}" data-is="gun-git" data-id="${h.id}" data-k="${k}"></i>`;
     if (i > 0) s += `<b class="${z.has(k) && z.has(anah(gunEkle(d, 1))) ? 'd' : ''}"></b>`;
   }
   return s;
@@ -563,10 +563,10 @@ const anaGorunum = () => S.ayar.anaGorunum === 'pano' ? 'yil' : (S.ayar.anaGorun
 function kare(h, d, secK) {
   const k = anah(d), bk = anah(bugun());
   if (k > bk) return `<i class="gel"></i>`;
-  const v = deger(h, k), sin = k === secK ? ' sec' : '';
-  if (tamam(h, k)) return `<i class="d${sin}"></i>`;
-  if (v > 0) return `<i class="v${sin}" style="--o:${Math.round(25 + 45 * v / hedef(h))}"></i>`;
-  return `<i class="${molaMi(k) ? 'm' : ''}${sin}"></i>`;
+  const v = deger(h, k), sin = (k === secK ? ' sec' : '') + (notu(h, k) ? ' nt' : ''), git = `data-is="gun-git" data-id="${h.id}" data-k="${k}"`;
+  if (tamam(h, k)) return `<i class="d${sin}" ${git}></i>`;
+  if (v > 0) return `<i class="v${sin}" style="--o:${Math.round(25 + 45 * v / hedef(h))}" ${git}></i>`;
+  return `<i class="${molaMi(k) ? 'm' : ''}${sin}" ${git}></i>`;
 }
 // Simge + bugünün ilerleme halkası; dokununca işaretler (miktarda bir adım artırır)
 function halkaIkon(h, k) {
@@ -716,8 +716,9 @@ function yilHaritasi(h) {
       if (d.getFullYear() !== y || k > bg) { s += `<i class="yok"></i>`; continue; }
       const v = deger(h, k);
       const o = v ? Math.round(25 + 75 * Math.min(1, v / hedef(h))) : 0;
-      s += v ? `<i class="v" style="--o:${o}" title="${k}: ${sayi(v)} ${kac(birim(h))}"></i>`
-        : `<i class="${molaMi(k) ? 'm' : ''}" title="${k}"></i>`;
+      const git = `data-is="gun-git" data-id="${h.id}" data-k="${k}"`;
+      s += v ? `<i class="v" style="--o:${o}" title="${k}: ${sayi(v)} ${kac(birim(h))}" ${git}></i>`
+        : `<i class="${molaMi(k) ? 'm' : ''}" title="${k}" ${git}></i>`;
     }
   }
   const yt = toplam(h, new Date(y, 0, 1), bit);
@@ -743,7 +744,7 @@ function hepsiTablosu() {
     for (let i = n - 1; i >= 0; i--) {
       const d = gunEkle(bg, -i), k = anah(d), st = durum(h, d);
       const bag = i > 0 && z.has(k) && z.has(anah(gunEkle(d, 1)));
-      s += `<td class="h ${st === 'd' ? 'd' : st === 'm' ? 'm' : st === 'p' ? 'p' : ''} ${bag ? 'bag' : ''}"><i></i></td>`;
+      s += `<td class="h ${st === 'd' ? 'd' : st === 'm' ? 'm' : st === 'p' ? 'p' : ''} ${bag ? 'bag' : ''}" data-is="gun-git" data-id="${h.id}" data-k="${k}"><i></i></td>`;
     }
     s += `<td class="sn">${zincir(h)}${haftalik(h) ? '<small> hf</small>' : ''}</td></tr>`;
   }
@@ -1092,7 +1093,7 @@ function gunAc(h, k, odakNot) {
     <p class="not" style="margin:-8px 0 14px">${ust}</p>
     <div class="alan">${isaret}</div>
     <div class="alan"><label>📝 Gün notu</label>
-      <textarea id="gNot" maxlength="500" rows="3" placeholder="Bugün nasıl geçti? (isteğe bağlı)">${kac(notu(h, k))}</textarea></div>
+      <textarea id="gNot" maxlength="500" rows="3" placeholder="${k === anah(bugun()) ? 'Bugün' : 'O gün'} nasıl geçti? (isteğe bağlı)">${kac(notu(h, k))}</textarea></div>
     <div class="gun-araclar"><button data-is="duzenle" data-id="${h.id}">✎ Alışkanlığı düzenle</button><button data-is="paylas-ac" data-id="${h.id}">↗ Görsel paylaş</button></div>
     <div class="butonlar"><button class="btn" data-is="kapat">Vazgeç</button><button class="btn ana" data-is="m-kaydet">Kaydet</button></div>`);
   if (h.tur === 'miktar' && !odakNot) setTimeout(() => { const i = $('#mDeger'); i.focus(); i.select(); }, 50);
@@ -1252,6 +1253,7 @@ document.addEventListener('click', e => {
     case 'ay-ileri': U.zAy = new Date(U.zAy.getFullYear(), U.zAy.getMonth() + 1, 1); break;
     case 'yil-geri': U.zYil--; break;
     case 'yil-ileri': U.zYil++; break;
+    case 'gun-git': return gunAc(bul(el.dataset.id), el.dataset.k);
     case 'takvim-gun': {
       return gunAc(seciliAliskanlik(), el.dataset.k, seciliAliskanlik().tur === 'evet');
     }
