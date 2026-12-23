@@ -1,6 +1,6 @@
 // Gelişim service worker: çevrimdışı çalışma + hatırlatıcı bildirimi
-const SURUM = 'zincir-v12';
-const DOSYALAR = ['./', 'index.html', 'style.css', 'app.js', 'ibadet.js', 'ezber.js', 'manifest.webmanifest',
+const SURUM = 'zincir-v13';
+const DOSYALAR = ['./', 'index.html', 'style.css', 'app.js', 'ibadet.js', 'ezber.js', 'ramazan.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
@@ -46,6 +46,7 @@ async function arkaPlanHatirlat() {
   const d = await r.json();
   if (!d.bildirim || !Array.isArray(d.hepsi)) return;
   await izleBildir(c, d);
+  await orucBildir(c, d);
   const simdi = new Date();
   const p = n => String(n).padStart(2, '0');
   const bugun = `${simdi.getFullYear()}-${p(simdi.getMonth() + 1)}-${p(simdi.getDate())}`;
@@ -69,15 +70,21 @@ async function arkaPlanHatirlat() {
   d.bildirilen = { gun: bugun, ids: [...giden, ...yeni.map(h => h.id)] };
   await c.put('durum', new Response(JSON.stringify(d)));
 }
-// Haftanın videosu: günü ve saati geldiyse, o gün henüz haber verilmediyse
-async function izleBildir(c, d) {
-  const z = d.izle, s = new Date(), p = n => String(n).padStart(2, '0');
-  const bugun = `${s.getFullYear()}-${p(s.getMonth() + 1)}-${p(s.getDate())}`;
+// Günde bir kez giden özel bildirim: saati geldiyse ve o gün henüz haber verilmediyse
+async function tekBildir(c, d, id, bol) {
+  const s = new Date(), p = n => String(n).padStart(2, '0');
+  const bugun = `${s.getFullYear()}-${p(s.getMonth() + 1)}-${p(s.getDate())}`, b = bol(bugun);
   const giden = d.bildirilen && d.bildirilen.gun === bugun ? d.bildirilen.ids : [];
-  if (!z || !z.gunler.includes(bugun) || `${p(s.getHours())}:${p(s.getMinutes())}` < z.saat || giden.includes('izle')) return;
-  await self.registration.showNotification('🎬 Bu haftanın videosu', {
-    body: `Bunu izlemen gerekiyor: ${z.ad}`, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: 'izle', data: { ac: 'izle' }
+  if (!b || `${p(s.getHours())}:${p(s.getMinutes())}` < b.saat || giden.includes(id)) return;
+  await self.registration.showNotification(b.baslik, {
+    body: b.govde, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: id, data: { ac: b.ac }
   });
-  d.bildirilen = { gun: bugun, ids: [...giden, 'izle'] };
+  d.bildirilen = { gun: bugun, ids: [...giden, id] };
   await c.put('durum', new Response(JSON.stringify(d)));
 }
+// Haftanın videosu
+const izleBildir = (c, d) => tekBildir(c, d, 'izle', g => d.izle && d.izle.gunler.includes(g)
+  && { saat: d.izle.saat, baslik: '🎬 Bu haftanın videosu', govde: `Bunu izlemen gerekiyor: ${d.izle.ad}`, ac: 'izle' });
+// Oruç gününden önceki akşam
+const orucBildir = (c, d) => tekBildir(c, d, 'oruc', g => d.oruc && d.oruc.mesaj[g]
+  && { saat: d.oruc.saat, baslik: '🌙 Yarın oruç var', govde: d.oruc.mesaj[g], ac: 'ramazan' });
