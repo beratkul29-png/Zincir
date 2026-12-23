@@ -1,5 +1,5 @@
 'use strict';
-/* Zincir — alışkanlık takibi. Veriler telefonda (localStorage) durur, yedek JSON dosyasıdır. */
+/* Gelişim — alışkanlık takibi. Veriler telefonda (localStorage) durur, yedek JSON dosyasıdır. */
 
 // ---------- Veri ----------
 const ANAHTAR = 'zincir.v1';
@@ -1019,7 +1019,7 @@ function ayarlarSayfasi() {
     <button class="oge" data-is="yukle"><div class="m">📲 Ana ekrana ekle<small>${kuruluMu() ? 'Uygulama olarak açık' : 'Telefonda uygulama gibi açılır, çevrimdışı çalışır'}</small></div><span class="ok">›</span></button>
     <button class="oge kirmizi" data-is="sifirla"><div class="m">Tüm verileri sil</div></button>
   </div>
-  <p class="not">Zincir v2 · ${S.aliskanliklar.length} alışkanlık · ${S.kitaplar.length} kitap · ${Object.values(S.kayit).reduce((a, x) => a + Object.keys(x).length, 0)} kayıt · veriler yalnızca bu cihazda</p>`;
+  <p class="not">Gelişim v2 · ${S.aliskanliklar.length} alışkanlık · ${S.kitaplar.length} kitap · ${Object.values(S.kayit).reduce((a, x) => a + Object.keys(x).length, 0)} kayıt · veriler yalnızca bu cihazda</p>`;
 }
 
 // ---------- Alt sayfalar (modal) ----------
@@ -1171,12 +1171,12 @@ function paylasCiz() {
   // Alt yazı
   c.fillStyle = 'rgba(255,255,255,.92)'; c.font = '600 34px system-ui, sans-serif'; c.textAlign = 'center';
   c.fillText(ay ? `${AYLAR[ab.getMonth()]} ${ab.getFullYear()}` : 'Son 1 yıl', W / 2, ky + kartH + 70);
-  c.font = '700 30px system-ui, sans-serif'; c.fillText('⛓ Zincir', W / 2, H - 50);
+  c.font = '700 30px system-ui, sans-serif'; c.fillText('⛓ Gelişim', W / 2, H - 50);
 }
 async function paylasGonder() {
   const t = $('#pTuval');
   const blob = await new Promise(r => t.toBlob(r, 'image/png'));
-  const f = new File([blob], `zincir-${P.h.ad.toLocaleLowerCase('tr').replace(/[^a-z0-9ğüşıöç]+/g, '-')}.png`, { type: 'image/png' });
+  const f = new File([blob], `gelisim-${P.h.ad.toLocaleLowerCase('tr').replace(/[^a-z0-9ğüşıöç]+/g, '-')}.png`, { type: 'image/png' });
   if (navigator.canShare && navigator.canShare({ files: [f] })) {
     try { await navigator.share({ files: [f], title: P.h.ad }); return; } catch (e) { if (e.name === 'AbortError') return; }
   }
@@ -1389,7 +1389,7 @@ document.addEventListener('keydown', e => {
 // ---------- Yedekleme ----------
 function yedekDosyasi() {
   const json = JSON.stringify({ uygulama: 'zincir', tarih: new Date().toISOString(), ...S }, null, 1);
-  return new File([json], `zincir-yedek-${anah(bugun())}.json`, { type: 'application/json' });
+  return new File([json], `gelisim-yedek-${anah(bugun())}.json`, { type: 'application/json' });
 }
 function indir(dosya) {
   const a = document.createElement('a');
@@ -1402,7 +1402,7 @@ function yedekIndir() { indir(yedekDosyasi()); yedekAlindi(); tost('Yedek indiri
 async function yedekPaylas() {
   const f = yedekDosyasi();
   if (navigator.canShare && navigator.canShare({ files: [f] })) {
-    try { await navigator.share({ files: [f], title: 'Zincir yedeği' }); yedekAlindi(); tost('Yedek gönderildi'); }
+    try { await navigator.share({ files: [f], title: 'Gelişim yedeği' }); yedekAlindi(); tost('Yedek gönderildi'); }
     catch (e) { if (e.name !== 'AbortError') tost('Paylaşılamadı, indiriliyor'); else return; indir(f); yedekAlindi(); }
   } else { indir(f); yedekAlindi(); tost('Paylaşım yok, dosya indirildi'); }
 }
@@ -1417,7 +1417,7 @@ async function yedekYukle(dosya) {
     delete v.uygulama; delete v.tarih;
     S = birlestir(v); S.ayar.bildirim = bildirim;
     kaydet(); rozetKontrol(true); U.secili = null; tost('Yedek yüklendi'); ciz();
-  } catch (e) { tost('Bu dosya Zincir yedeği değil'); }
+  } catch (e) { tost('Bu dosya Gelişim yedeği değil'); }
 }
 
 // ---------- Hatırlatıcı ----------
@@ -1497,18 +1497,18 @@ function takvimDosyasi() {
   const gruplar = {};
   for (const h of aktifler()) (gruplar[hSaat(h)] = gruplar[hSaat(h)] || []).push(h);
   if (!Object.keys(gruplar).length) gruplar[S.ayar.saat] = [];
-  const satir = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Zincir//TR', 'CALSCALE:GREGORIAN'];
+  const satir = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Gelisim//TR', 'CALSCALE:GREGORIAN'];
   let n = 0;
   for (const [saat, l] of Object.entries(gruplar).sort()) {
     const [ss, dd] = saat.split(':'), bas = bg, kural = 'RRULE:FREQ=DAILY';
     const ad = l.length === 1 ? `${l[0].emoji} ${l[0].ad}` : l.length ? l.map(h => h.emoji).join('') + ' alışkanlıkların' : 'alışkanlıkların';
     satir.push('BEGIN:VEVENT', `UID:zincir-${++n}-${Date.now()}@zincir`, `DTSTAMP:${now}`,
       `DTSTART:${anah(bas).replace(/-/g, '')}T${ss}${dd}00`, 'DURATION:PT10M', kural,
-      `SUMMARY:⛓ Zincir: ${ad}`, `DESCRIPTION:${l.map(h => h.ad).join(', ') || 'Bugünü işaretle'}. Zinciri kırma!`,
+      `SUMMARY:⛓ Gelişim: ${ad}`, `DESCRIPTION:${l.map(h => h.ad).join(', ') || 'Bugünü işaretle'}. Zinciri kırma!`,
       'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Zinciri kırma!', 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT');
   }
   satir.push('END:VCALENDAR');
-  indir(new File([satir.join('\r\n')], 'zincir-hatirlatici.ics', { type: 'text/calendar' }));
+  indir(new File([satir.join('\r\n')], 'gelisim-hatirlatici.ics', { type: 'text/calendar' }));
   tost(`${n} hatırlatıcı · dosyayı aç, takvime ekle`);
 }
 

@@ -1,4 +1,4 @@
-# Zincir — telefona yükleme
+# Gelişim — telefona yükleme
 
 Uygulama tek klasörlük statik bir web sitesi. Telefona "uygulama gibi"
 yüklenmesi için https adresinde durması gerekiyor (GitHub Pages, ücretsiz).

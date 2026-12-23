@@ -1,10 +1,10 @@
-// Zincir service worker: çevrimdışı çalışma + hatırlatıcı bildirimi
-const SURUM = 'zincir-v9';
+// Gelişim service worker: çevrimdışı çalışma + hatırlatıcı bildirimi
+const SURUM = 'zincir-v10';
 const DOSYALAR = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(SURUM).then(c => c.addAll(DOSYALAR)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(SURUM).then(c => c.addAll(DOSYALAR.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
@@ -13,11 +13,11 @@ self.addEventListener('activate', e => {
   )).then(() => self.clients.claim()));
 });
 
-// Önce ağ (güncel sürüm gelsin), ağ yoksa önbellek
+// Önce ağ, tarayıcı önbelleğine güvenmeden (yeni sürüm hemen gelsin), ağ yoksa önbellek
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   e.respondWith(
-    fetch(e.request).then(r => {
+    fetch(e.request, { cache: 'no-cache' }).then(r => {
       const kopya = r.clone();
       caches.open(SURUM).then(c => c.put(e.request, kopya)).catch(() => {});
       return r;
