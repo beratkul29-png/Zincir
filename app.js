@@ -469,9 +469,8 @@ const U = {
   sayfa: 'bugun',
   gun: bugun(),
   secili: null,          // zincir/istatistik sayfasında seçili alışkanlık
-  zGorunum: 'ay',        // ay | yil | hepsi
-  zAy: ayBasi(bugun()),
-  zYil: bugun().getFullYear(),
+  zDetay: false,         // zincir: liste | seçili alışkanlığın ayrıntısı
+  zGecmis: 'hafta',
   iGor: 'ramazan',       // üç aylar: ramazan | gun | ezber | izle | kaza | karne | takvim
   gGor: 'ozet',          // gelişim: ozet | hedef | istatistik
   iDonem: 'gun',         // gun | hafta | ay | yil
@@ -492,10 +491,8 @@ function ciz() {
   $('#ibadetAd').textContent = sezonBilgi(bugun()).icinde ? 'Üç Aylar' : 'İbadet';
   const m = $('#sayfa');
   m.innerHTML = ({ bugun: bugunSayfasi, zincir: zincirSayfasi, kitap: kitapSayfasi, ibadet: ibadetSayfasi, gelisim: gelisimSayfasi, ayarlar: ayarlarSayfasi })[U.sayfa]();
-  // Yatay tablolar bugünü göstersin
-  m.querySelectorAll('.tablo-kap').forEach(e => { e.scrollLeft = e.scrollWidth; });
-  if (U.zYil === bugun().getFullYear()) m.querySelectorAll('.yil-kap').forEach(e => { e.scrollLeft = e.scrollWidth; });
   if (U.sayfa === 'ibadet') kartlariKur(m);
+  const kay = m.querySelector('.z-kay'); if (kay) kay.scrollLeft = kay.scrollWidth;      // takvim bugünü göstersin
 }
 
 // ---------- Bugün ----------
@@ -653,126 +650,6 @@ function cipler() {
 function segment(ad, secenekler, aktif) {
   return `<div class="seg">${secenekler.map(([v, e]) =>
     `<button class="${v === aktif ? 'aktif' : ''}" data-is="${ad}" data-v="${v}">${e}</button>`).join('')}</div>`;
-}
-
-function zincirSayfasi() {
-  const oz = orucIlk() ? `<button class="oruc-serit" data-is="git-ib" data-v="ramazan">🌙 Oruç zinciri<b>${orucZincir()}</b><small>en uzun ${orucEnUzun()}</small></button>` : '';
-  return oz + aliskanlikZinciri();
-}
-function aliskanlikZinciri() {
-  const h = seciliAliskanlik();
-  if (!h) return `<div class="bos"><div class="buyuk">⛓</div>Zincir görmek için önce bir alışkanlık ekle.</div>`;
-  let s = segment('zgor', [['ay', 'Ay'], ['yil', 'Yıl'], ['hepsi', 'Hepsi']], U.zGorunum);
-  if (U.zGorunum === 'hepsi') return s + hepsiTablosu();
-  s = cipler() + s;
-  s += `<div class="ozet dort">
-    <div class="kutu"><div class="e">Zincir</div><div class="s">${zincir(h)}<small>${zincirBirim(h)}</small></div></div>
-    <div class="kutu"><div class="e">En uzun</div><div class="s">${enUzun(h)}<small>${zincirBirim(h)}</small></div></div>
-    <div class="kutu"><div class="e">Toplam</div><div class="s">${Object.keys(S.kayit[h.id] || {}).filter(k => tamam(h, k)).length}</div></div>
-    <div class="kutu"><div class="e">Bu ay</div><div class="s">%${basari(h, ayBasi(bugun()), bugun())}</div></div></div>`;
-  // Sonraki rozete ilerleme
-  const z = zincir(h), sonraki = esikler(h).find(e => e > z), onceki = [0, ...esikler(h)].filter(e => e <= z).pop();
-  const tum = rozetListesi(), kaz = tum.filter(r => r.ok).length;
-  s += `<div class="hedef-kutu" style="--c:${h.renk}">
-    <div class="hk-ust"><span>🏆 ${sonraki ? `Sonraki rozet: <b>${sonraki} ${zincirBirim(h)}</b>` : 'Bütün zincir rozetleri senin!'}</span>
-      <span>${sonraki ? `${sonraki - z} ${zincirBirim(h)} kaldı` : ''}</span></div>
-    ${sonraki ? `<div class="cubuk"><div class="dolu" style="width:${Math.round((z - onceki) / (sonraki - onceki) * 100)}%"></div></div>` : ''}
-    <button data-is="rozetler">Rozetlerim · ${kaz}/${tum.length} ›</button></div>`;
-  // Büyük kilometre taşları yolu: 7 · 30 · 100 · 200 · 300 · 1 yıl
-  const taslar = Object.entries(haftalik(h) ? BUYUK_HAFTA : BUYUK_GUN).map(([e, t]) => [Number(e), t]);
-  const en = Math.max(z, enUzun(h));
-  s += `<div class="tas-yolu" style="--c:${h.renk}">${taslar.map(([e, t]) => {
-    const ok = en >= e, aktif = !ok && taslar.find(([x]) => x > en)?.[0] === e;
-    return `<div class="tas ${ok ? 'ok' : ''} ${aktif ? 'siradaki' : ''}"><div class="t-ikon">${ok ? t.ikon : aktif ? '🎯' : '🔒'}</div>
-      <div class="t-ad">${e === 365 || (haftalik(h) && e === 52) ? '1 yıl' : e + (haftalik(h) ? ' hf' : '')}</div></div>`;
-  }).join('<i class="t-cizgi"></i>')}</div>`;
-  return s + (U.zGorunum === 'ay' ? ayTakvimi(h) : yilHaritasi(h));
-}
-
-function ayTakvimi(h) {
-  const bas = U.zAy, bit = ayBitis(bas), bg = anah(bugun());
-  const ileriYok = ayBasi(bugun()) <= bas;
-  const z = zincirdekiler(h, bas, bit);
-  let s = `<div class="ay-bas"><button data-is="ay-geri">‹</button>
-    <div class="ad">${AYLAR[bas.getMonth()]} ${bas.getFullYear()}</div>
-    <button data-is="ay-ileri" ${ileriYok ? 'disabled' : ''}>›</button></div>`;
-  s += `<div class="takvim" style="--c:${h.renk}">` + GUNLER.map(g => `<div class="gb">${g}</div>`).join('');
-  const bosluk = haftaGunu(bas);
-  for (let i = 0; i < bosluk; i++) s += `<div></div>`;
-  for (let d = new Date(bas); d <= bit; d = gunEkle(d, 1)) {
-    const k = anah(d), st = durum(h, d), v = deger(h, k);
-    const yarin = gunEkle(d, 1);
-    // Aynı satırda yarın da zincirdeyse iki daireyi bağla
-    const bag = z.has(k) && haftaGunu(d) !== 6 && yarin <= bit && z.has(anah(yarin));
-    const sin = [st === 'd' ? 'd' : st === 'm' ? 'm' : st === 'p' ? 'p' : (v > 0 ? 'kismi' : ''), z.has(k) ? 'z' : '',
-      bag ? 'bag' : '', k === bg ? 'bugun' : '', k > bg ? 'gelecek' : '', notu(h, k) ? 'n' : ''].join(' ');
-    s += `<button class="g ${sin}" data-is="takvim-gun" data-k="${k}" ${k > bg ? 'disabled' : ''}><span>${st === 'm' ? '❄' : d.getDate()}</span></button>`;
-  }
-  s += `</div><div class="lejant sol"><i class="ld"></i> yapıldı ${haftalik(h) ? '<i class="lp"></i> boş gün (hafta tuttu)' : ''} <i class="lm">❄</i> mola</div>
-    <p class="not">Bir güne dokunarak işaretleyebilir, düzeltebilir veya not yazabilirsin.</p>`;
-  // Ayın notları (günlük gibi)
-  const a = anah(bas), b = anah(bit);
-  const notlar = Object.entries(S.notlar[h.id] || {}).filter(([k]) => k >= a && k <= b).sort((x, y) => y[0].localeCompare(x[0]));
-  if (notlar.length) {
-    s += `<h2>📝 ${AYLAR[bas.getMonth()]} notları</h2><div class="grup">` + notlar.map(([k, m]) =>
-      `<button class="oge not-oge" data-is="takvim-gun" data-k="${k}"><div class="m"><small>${uzunTarih(coz(k))}${tamam(h, k) ? ' · ✓' : ''}${h.tur === 'miktar' && deger(h, k) ? ` · ${sayi(deger(h, k))} ${kac(h.birim || '')}` : ''}</small>${kac(m)}</div></button>`).join('') + `</div>`;
-  }
-  return s;
-}
-
-function yilHaritasi(h) {
-  const y = U.zYil;
-  const bas = haftaBasi(new Date(y, 0, 1)), bit = new Date(y, 11, 31), bg = anah(bugun());
-  let s = `<div class="ay-bas"><button data-is="yil-geri">‹</button><div class="ad">${y}</div>
-    <button data-is="yil-ileri" ${y >= bugun().getFullYear() ? 'disabled' : ''}>›</button></div>`;
-  s += `<div class="yil-kap"><div class="yil" style="--c:${h.renk}">`;
-  let sonAy = -1;
-  for (let w = new Date(bas); w <= bit; w = gunEkle(w, 7)) {
-    // Ay etiketi: haftanın içinde ayın ilk günleri varsa
-    let etiket = '';
-    for (let i = 0; i < 7; i++) {
-      const d = gunEkle(w, i);
-      if (d.getFullYear() === y && d.getMonth() !== sonAy && d.getDate() <= 7) { etiket = AYLAR[d.getMonth()].slice(0, 3); sonAy = d.getMonth(); break; }
-    }
-    s += `<span class="ayy">${etiket}</span>`;
-    for (let i = 0; i < 7; i++) {
-      const d = gunEkle(w, i), k = anah(d);
-      if (d.getFullYear() !== y || k > bg) { s += `<i class="yok"></i>`; continue; }
-      const v = deger(h, k);
-      const o = v ? Math.round(25 + 75 * Math.min(1, v / hedef(h))) : 0;
-      const git = `data-is="gun-git" data-id="${h.id}" data-k="${k}"`;
-      s += v ? `<i class="v" style="--o:${o}" title="${k}: ${sayi(v)} ${kac(birim(h))}" ${git}></i>`
-        : `<i class="${molaMi(k) ? 'm' : ''}" title="${k}" ${git}></i>`;
-    }
-  }
-  const yt = toplam(h, new Date(y, 0, 1), bit);
-  s += `</div><div class="lejant">az <i style="background:var(--kart2)"></i>
-    <i style="background:color-mix(in srgb, ${h.renk} 40%, var(--kart2))"></i>
-    <i style="background:color-mix(in srgb, ${h.renk} 70%, var(--kart2))"></i>
-    <i style="background:${h.renk}"></i> çok</div></div>
-    <p class="not">${y} toplamı: <b>${sayi(yt.t)} ${kac(birim(h))}</b> · ${yt.g} gün tamamlandı</p>`;
-  return s;
-}
-
-function hepsiTablosu() {
-  const l = aktifler(), n = 21, bg = bugun(), bas = gunEkle(bg, -(n - 1));
-  let s = `<h2>Son ${n} gün · tüm alışkanlıklar</h2><div class="tablo-kap"><table class="zt"><tr><th></th>`;
-  for (let i = n - 1; i >= 0; i--) {
-    const d = gunEkle(bg, -i);
-    s += `<th class="${i === 0 ? 'bg' : ''} ${molaMi(anah(d)) ? 'mola' : ''}">${d.getDate()}<br>${molaMi(anah(d)) ? '❄' : GUNLER[haftaGunu(d)].slice(0, 2)}</th>`;
-  }
-  s += `<th>🔥</th></tr>`;
-  for (const h of l) {
-    const z = zincirdekiler(h, bas, bg);
-    s += `<tr style="--c:${h.renk}"><td class="isim">${kac(h.emoji)} ${kac(h.ad)}</td>`;
-    for (let i = n - 1; i >= 0; i--) {
-      const d = gunEkle(bg, -i), k = anah(d), st = durum(h, d);
-      const bag = i > 0 && z.has(k) && z.has(anah(gunEkle(d, 1)));
-      s += `<td class="h ${st === 'd' ? 'd' : st === 'm' ? 'm' : st === 'p' ? 'p' : ''} ${bag ? 'bag' : ''}" data-is="gun-git" data-id="${h.id}" data-k="${k}"><i></i></td>`;
-    }
-    s += `<td class="sn">${zincir(h)}${haftalik(h) ? '<small> hf</small>' : ''}</td></tr>`;
-  }
-  return s + `</table></div><p class="not">Sağa kaydırarak bugüne gelirsin. Dolu ve bağlı daireler zincirin; halka, haftalık alışkanlıkta boş geçilen gün.</p>`;
 }
 
 // ---------- Kitaplar ----------
@@ -1225,7 +1102,7 @@ document.addEventListener('click', e => {
   const is = el.dataset.is, h = el.dataset.id ? bul(el.dataset.id) : null;
   const k = anah(U.gun);
   if (h && h.bag === 'namaz' && (is === 'arti' || is === 'eksi')) return gunAc(h, k);   // vakit seçtir
-  const ib = ibadetTikla(is, el) ?? ezberTikla(is, el) ?? ramazanTikla(is, el) ?? bltTikla(is, el);
+  const ib = ibadetTikla(is, el) ?? ezberTikla(is, el) ?? ramazanTikla(is, el) ?? bltTikla(is, el) ?? zincirTikla(is, el);
   if (ib === false) return;
   if (ib === undefined) switch (is) {
     case 'gun-geri': U.gun = gunEkle(U.gun, -1); break;
@@ -1275,16 +1152,8 @@ document.addEventListener('click', e => {
       titret(); return;
     case 'duzenle': return formAc(h);
     case 'sec': U.secili = el.dataset.id; break;
-    case 'zgor': U.zGorunum = el.dataset.v; break;
     case 'idon': U.iDonem = el.dataset.v; break;
-    case 'ay-geri': U.zAy = new Date(U.zAy.getFullYear(), U.zAy.getMonth() - 1, 1); break;
-    case 'ay-ileri': U.zAy = new Date(U.zAy.getFullYear(), U.zAy.getMonth() + 1, 1); break;
-    case 'yil-geri': U.zYil--; break;
-    case 'yil-ileri': U.zYil++; break;
     case 'gun-git': return gunAc(bul(el.dataset.id), el.dataset.k);
-    case 'takvim-gun': {
-      return gunAc(seciliAliskanlik(), el.dataset.k, seciliAliskanlik().tur === 'evet');
-    }
     case 'yukari': tasi(el.dataset.id, -1); break;
     case 'asagi': tasi(el.dataset.id, 1); break;
     case 'arsivden': h.arsiv = false; kaydet(); tost(`${h.ad} geri alındı`); break;
@@ -1398,7 +1267,7 @@ document.addEventListener('click', e => {
 });
 
 document.querySelectorAll('.alt-menu button').forEach(b => b.addEventListener('click', () => {
-  U.sayfa = b.dataset.sayfa; window.scrollTo(0, 0); ciz();
+  U.sayfa = b.dataset.sayfa; U.zDetay = false; window.scrollTo(0, 0); ciz();
 }));
 $('#fab').addEventListener('click', () => U.sayfa === 'kitap' ? kitapFormAc(null) : formAc(null));
 
@@ -1575,7 +1444,6 @@ function gunDegistiMi() {
   const yeni = anah(bugun());
   if (yeni === sonBugun) return false;
   if (anah(U.gun) === sonBugun) U.gun = bugun();
-  if (anah(U.zAy) === anah(ayBasi(coz(sonBugun)))) U.zAy = ayBasi(bugun());
   sonBugun = yeni;
   return true;
 }
@@ -1616,4 +1484,4 @@ ciz();
 hatirlatKontrol();
 durumuSwyeYaz();
 if (new URLSearchParams(location.search).get('ac')) { const ac = new URLSearchParams(location.search).get('ac'); history.replaceState(null, '', './'); if (['izle', 'ramazan'].includes(ac)) bolumAc(ac); }
-bltBaslat();
+bltBaslat(); zincirBaslat();
