@@ -1,0 +1,84 @@
+/* Sade arayüz: kutu yerine boşluk ve ince çizgi, tek vurgu rengi, satır başına tek düğme */
+main { padding-left: 20px; padding-right: 20px; }
+.ust { padding-left: 20px; padding-right: 14px; }
+.baslik { font-size: 28px; line-height: 1.15; }
+.tarih { font-size: 14px; }
+.ust-sag { gap: 0; }
+.ust-ayar, .ust-ok { width: 42px; height: 42px; background: none; display: grid; place-items: center; color: var(--soluk); }
+.ust-ok:disabled { opacity: .25; }
+.ust svg, .alt-menu svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.alt-menu { background: var(--zemin); border-top: 1px solid var(--cizgi); }
+.alt-menu button span { height: 24px; }
+.fab.gizli, .gun-sec.tasindi { display: none !important; }
+
+/* Bugün */
+.ilerleme { display: flex; align-items: center; gap: 14px; margin: 6px 0 0; }
+.ilerleme .cubuk { flex: 1; height: 5px; }
+.ilerleme .dolu { background: var(--vurgu); }
+.ilerleme .yazi { margin: 0; font-size: 14px; }
+.ilerleme .yazi span:last-child::before { content: '·'; margin: 0 5px; }
+.gun-ic.sade { background: none; border: 0; box-shadow: none; padding: 0; margin: 20px 0 0; display: grid; gap: 14px; }
+.gun-ic.sade button { text-align: left; padding: 0 0 0 14px; border-left: 2px solid var(--cizgi); }
+.gun-ic.sade p { margin: 0; font-size: 15px; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.gun-ic.sade em { display: block; font-style: normal; font-size: 12px; color: var(--soluk); margin-top: 3px; }
+.gun-ic.sade .tm, .gun-ic.sade .acik .ks { display: none; }
+.gun-ic.sade .acik p.tm { display: block; } .gun-ic.sade .acik span.tm { display: inline; }
+.baslik-sat { margin: 24px 0 2px; }
+h2 { font-size: 15px; text-transform: none; letter-spacing: 0; color: var(--yazi); font-weight: 700; }
+.mini-seg { background: none; padding: 0; box-shadow: none !important; }
+.mini-seg button { font-size: 13px; padding: 6px 0 6px 16px; }
+.mini-seg button.aktif { background: none; color: var(--vurgu); }
+.kart, .kart.tamam { background: none; border: 0; border-bottom: 1px solid var(--cizgi); border-radius: 0; box-shadow: none !important; padding: 8px 0; margin: 0; gap: 14px; }
+.kart .ikon { width: 30px; height: 44px; background: none; font-size: 25px; }
+.kart .ad { font-size: 16.5px; font-weight: 600; }
+.kart .alt { font-size: 13.5px; margin-top: 2px; }
+.kart .alt b { color: inherit; font-weight: 500; }
+.kart .mini { gap: 0; margin: 3px 0 0 -4px; }
+.kart .mini b { display: none; }
+.kart .mini i { width: 16px; height: 16px; border: 0; background: radial-gradient(circle, var(--cizgi) 3.6px, transparent 4.2px); box-shadow: none; }
+.kart .mini i.d { background: radial-gradient(circle, var(--c) 3.6px, transparent 4.2px); }
+.kart .mini i.p { background: radial-gradient(circle, color-mix(in srgb, var(--c) 45%, var(--cizgi)) 3.6px, transparent 4.2px); }
+.kart .mini i.m { background: radial-gradient(circle, #7cc4ff 3.6px, transparent 4.2px); }
+.kart .mini i.bugun { background: radial-gradient(circle, var(--zemin) 2.4px, var(--soluk) 3px 4.2px, transparent 4.8px); }
+.kart .mini i.bugun.d { background: radial-gradient(circle, var(--c) 4.6px, transparent 5.2px); }
+.eksi { flex: none; width: 36px; height: 44px; margin-right: -8px; font-size: 22px; color: var(--soluk); }
+.kart.tamam .ad { color: var(--soluk); }
+.isaret { --p: 0; flex: none; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 20px; color: var(--soluk);
+  background: radial-gradient(closest-side, var(--zemin) calc(100% - 4px), transparent calc(100% - 3px)), conic-gradient(var(--c) calc(var(--p) * 1%), var(--cizgi) 0); }
+.isaret.d { background: var(--c); color: #15171d; }
+.isaret:active { transform: scale(.92); }
+.yeni-sat { display: block; width: 100%; text-align: left; padding: 18px 0; color: var(--vurgu); font-weight: 600; font-size: 16px; }
+.mola-btn { background: none; border: 0; padding: 4px 0; text-align: left; }
+.pano-kart, .pano-kart.tamam { border-color: transparent; }
+
+/* Kart ve kutular: düz satır */
+.ib-kart { background: none; border-radius: 0; border-bottom: 1px solid var(--cizgi); padding: 17px 0; margin: 0; }
+.ib-kart.kapali > .ib-bas { margin: -17px 0; padding: 19px 0; }
+.ib-bas b { font-size: 16.5px; font-weight: 600; } .ib-bas span { font-size: 14px; }
+.ib-bas .emo, .bolum-bas .emo { display: none; }
+.sezon { background: none; color: var(--yazi); padding: 4px 0 0; border-radius: 0; box-shadow: none; border: 0; }
+.sezon .hilal { display: none; } .sezon .sz-ust { font-size: 13px; color: var(--soluk); }
+.sezon .sz-ad { font-size: 22px; } .sezon .sz-alt { position: absolute; right: 0; top: 30px; font-size: 14px; color: var(--soluk); }
+.sezon .sz-alt b { color: var(--vurgu); }
+.sezon .sz-yol i { background: var(--cizgi); } .sezon .sz-yol em { background: var(--vurgu); } .sezon .sz-yol small { color: var(--soluk); } .sezon .sz-yol small.simdi { color: var(--yazi); }
+.bolumler { background: none; border-radius: 0; border-bottom: 1px solid var(--cizgi); }
+.bolum-bas { padding: 16px 0; font-size: 16.5px; font-weight: 600; } .bolum-bas small { color: var(--vurgu); font-size: 14px; }
+.bolum-liste { padding: 0 0 14px; } .bolum-liste button { background: none; padding: 11px 6px; font-weight: 600; }
+.bolum-liste button.aktif { box-shadow: none; color: var(--vurgu); }
+.kutu { background: none; box-shadow: none !important; padding: 6px 0; border-radius: 0; }
+.kutu .e { text-transform: none; letter-spacing: 0; font-size: 13px; }
+.uclu { gap: 0; margin: 14px 0 6px; } .uclu .kutu, .ozet .kutu { padding: 4px 0; }
+.ozet { gap: 14px 10px; }
+.vakit i { box-shadow: none; }
+
+/* Zincir, Gelişim, Kütüphane */
+.z-liste { background: none; border-radius: 0; } .z-ad { padding-left: 0; font-size: 15px; color: var(--yazi); } .z-sat { padding-right: 0; }
+.z-rozet { background: none; border-radius: 0; border-top: 1px solid var(--cizgi); border-bottom: 1px solid var(--cizgi); padding: 17px 0; font-size: 16px; }
+.seg { background: none; padding: 0; border-radius: 0; border-bottom: 1px solid var(--cizgi); margin-top: 4px; box-shadow: none !important; }
+.seg button { font-size: 15px; padding: 11px 2px 12px; border-radius: 0; margin-bottom: -1px; border-bottom: 2px solid transparent; }
+.seg button.aktif { background: none; border-color: var(--vurgu); }
+.puan-kart { background: none; padding: 20px 0 6px; } .puan-kart .e { font-size: 18px; }
+.grup, .liste { background: none; border-radius: 0; box-shadow: none !important; }
+.grup .oge { padding-left: 0; padding-right: 0; }
+.bos.kucuk { background: none; border: 0; text-align: left; padding: 6px 0; }
+.kart .mini i, .kart .mini i.bugun { outline: 0; border: 0; box-shadow: none; }
