@@ -19,7 +19,8 @@
     <div class="baslik">Gelişim</div>
     <div class="tarih" id="ustTarih"></div>
   </div>
-  <div class="ust-zincir" id="ustZincir" title="Bugün tamamlanan"></div>
+  <div class="ust-sag"><div class="ust-zincir" id="ustZincir" title="Bugün tamamlanan"></div>
+    <button class="ust-ayar" data-is="git-ayarlar" aria-label="Ayarlar">⚙</button></div>
 </header>
 
 <main id="sayfa"></main>
@@ -28,10 +29,10 @@
 
 <nav class="alt-menu">
   <button data-sayfa="bugun" class="aktif"><span>◉</span>Bugün</button>
+  <button data-sayfa="ibadet"><span>☾</span><em id="ibadetAd">Üç Aylar</em></button>
   <button data-sayfa="zincir"><span>⛓</span>Zincir</button>
+  <button data-sayfa="gelisim"><span>▥</span>Gelişim</button>
   <button data-sayfa="kitap"><span>📚</span>Kitap</button>
-  <button data-sayfa="istatistik"><span>▥</span>İstatistik</button>
-  <button data-sayfa="ayarlar"><span>⚙</span>Ayarlar</button>
 </nav>
 
 <div class="perde" id="perde" hidden>
@@ -39,6 +40,7 @@
 </div>
 <div class="tost" id="tost"></div>
 
+<script src="ibadet.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

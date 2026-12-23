@@ -1,7 +1,7 @@
 {
   "name": "Gelişim — Alışkanlık Takibi",
   "short_name": "Gelişim",
-  "description": "Alışkanlık zinciri, günlük/haftalık/aylık/yıllık toplamlar ve hatırlatıcı.",
+  "description": "Üç aylar ve sonrası için ibadet takibi, alışkanlık zinciri, günlük/haftalık/aylık/yıllık toplamlar ve hatırlatıcı.",
   "lang": "tr",
   "start_url": "./",
   "scope": "./",

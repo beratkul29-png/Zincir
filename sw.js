@@ -1,6 +1,6 @@
 // Gelişim service worker: çevrimdışı çalışma + hatırlatıcı bildirimi
-const SURUM = 'zincir-v10';
-const DOSYALAR = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest',
+const SURUM = 'zincir-v11';
+const DOSYALAR = ['./', 'index.html', 'style.css', 'app.js', 'ibadet.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
