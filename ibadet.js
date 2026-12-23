@@ -132,7 +132,7 @@ const orucSay = (bas, bit, tur) => Object.entries(S.ibadet.oruc).filter(([k, t])
 const kazaOrucKalan = () => Math.max(0, (S.ibadet.kaza.oruc || 0) - orucSay('0', '9999', 'k'));
 
 // ---------- Sekme ----------
-const BOLUMLER = [['ramazan', '🌙', 'Ramazan', 'oruç zinciri, namaz, zikir'], ['gun', '☀️', 'Günlük', "namaz, Kur'an, zikir, oruç"], ['ezber', '🧠', 'Ezber', 'sûreler ve tekrar'], ['izle', '🎬', 'İzle', 'haftanın videosu'],
+const BOLUMLER = [['ramazan', '🌙', 'Ramazan', 'oruç zinciri, namaz, zikir'], ['gun', '☀️', 'Günlük', "namaz, Kur'an, zikir, oruç"], ['izle', '🎬', 'İzle', 'haftanın videosu'],
   ['kaza', '🧎', 'Kaza', 'namaz ve oruç borcu'], ['karne', '📊', 'Karne', 'toplamlar ve harita'], ['takvim', '📅', 'Takvim', 'kandiller, bayramlar']];
 // Bölümler tek satırda kapalı durur, okla açılır
 function bolumSecici() {
@@ -145,7 +145,7 @@ let kartHal = (() => { try { return JSON.parse(localStorage.getItem('zincir.kart
 function kartlariKur(kok) {
   kok.querySelectorAll('.ib-kart').forEach(k => {
     const bas = k.querySelector('.ib-bas'); if (!bas) return;
-    const ad = U.iGor + ':' + (k.dataset.ad || bas.querySelector('b').textContent), acik = kartHal[ad] ?? ('acik' in k.dataset);
+    const ad = (U.sayfa === 'ibadet' ? U.iGor : U.gGor) + ':' + (k.dataset.ad || bas.querySelector('b').textContent), acik = kartHal[ad] ?? ('acik' in k.dataset);
     k.dataset.kart = ad; k.classList.toggle('kapali', !acik);
     bas.dataset.is = 'kart-ac'; bas.setAttribute('role', 'button'); bas.tabIndex = 0; bas.setAttribute('aria-expanded', acik);
     bas.insertAdjacentHTML('beforeend', '<i class="oku"></i>');
@@ -157,7 +157,6 @@ function ibadetSayfasi() {
   let h = sezonKarti(sb, d);
   h += bolumSecici();
   if (U.iGor === 'ramazan') return h + ramazanBolumu();
-  if (U.iGor === 'ezber') return h + ezberBolumu();
   if (U.iGor === 'izle') return h + izleBolumu();
   if (U.iGor === 'kaza') return h + kazaBolumu();
   if (U.iGor === 'karne') return h + karneBolumu();
@@ -406,7 +405,7 @@ function progCiz() {
     <div class="butonlar"><button class="btn" data-is="kapat">Vazgeç</button><button class="btn ana" data-is="prog-kaydet">Uygula</button></div>`);
 }
 function progUygula() {
-  if (prog.sec.has('ezber') && (S.ayar.progSeviye !== prog.d || !bagli('ezber'))) { S.ezber.hiz = prog.d; S.ezber.hizRam = prog.d + 1; }
+  if (prog.sec.has('ezber') && (S.ayar.progSeviye !== prog.d || !bagli('ezber'))) { S.ezber.hiz = prog.d; S.ezber.hizRam = prog.d + 1; S.ezber.hafta = null; }
   S.ayar.progSeviye = prog.d;
   for (const p of PROGRAM) bagKur(p, prog.sec.has(p.t), prog.d);
   kaydet();
@@ -471,8 +470,8 @@ function kazaKaydet() {
 
 // ---------- Gelişim ----------
 function gelisimSayfasi() {
-  const s = segment('ggor', [['ozet', 'Özet'], ['hedef', 'Görevler'], ['istatistik', 'İstatistik']], U.gGor);
-  return s + (U.gGor === 'istatistik' ? `<div style="height:14px"></div>` + istatistikSayfasi() : U.gGor === 'hedef' ? gorevBolumu() : gelisimOzet());
+  const s = segment('ggor', [['ozet', 'Özet'], ['hedef', 'Görevler'], ['ezber', 'Ezber'], ['istatistik', 'İstatistik']], U.gGor);
+  return s + (U.gGor === 'istatistik' ? `<div style="height:14px"></div>` + istatistikSayfasi() : U.gGor === 'hedef' ? gorevBolumu() : U.gGor === 'ezber' ? ezberBolumu() : gelisimOzet());
 }
 const ilkGunu = h => [h.olusturma, ilkKayit(h)].filter(Boolean).sort()[0] || anah(bugun());
 const oranGun = (h, k) => Math.min(1, deger(h, k) / hedefGun(h, k));

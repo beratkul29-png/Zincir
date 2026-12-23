@@ -32,6 +32,7 @@
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; background: var(--zemin); color: var(--yazi); }
+body { touch-action: pan-y pinch-zoom; }      /* yatay kaydırma sekmeler arası geçiş */
 body {
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font-size: 15px; line-height: 1.4;
@@ -717,3 +718,16 @@ body.kilit { overflow: hidden; }
 #okEkle { background: var(--vurgu); color: #15171d; font-weight: 700; }
 .ok-cuz { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
 .ok-cuz button { height: 38px; border-radius: 9px; background: var(--kart2); font-size: 14px; }
+
+/* Ezber: bildiklerini işaretleme ve haftalar */
+.bil-ust { display: flex; justify-content: space-between; align-items: center; margin: 14px 0 8px; color: var(--soluk); }
+.biller { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+.bil { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 12px; border-radius: 14px; background: var(--kart); text-align: left; font-weight: 600; }
+.sayfacik .bil { background: var(--kart2); }
+.bil small { display: block; font-size: 12px; font-weight: 400; color: var(--soluk); }
+.bil i, .ez-hf i { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; font-style: normal; font-size: 13px; color: transparent; box-shadow: inset 0 0 0 2px var(--cizgi); }
+.bil.aktif { background: color-mix(in srgb, var(--iyi) 20%, var(--kart)); }
+.bil.aktif i, .ez-hf.d i { background: var(--iyi); color: #10240f; box-shadow: none; }
+.ez-hf span { font-size: 13px; color: var(--soluk); }
+.ez-hafta { margin-top: 12px; padding: 6px 0; font-size: 13px; font-weight: 700; color: var(--vurgu); }
+.ez-hafta + .ez-plan { border-top: 0; padding-top: 2px; }

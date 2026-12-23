@@ -87,28 +87,56 @@ function cizgiGrafik(l, renk, bicim = sayi) {
 
 // ---------- Sekmeler arasında parmakla geçiş ----------
 const SEKMELER = ['bugun', 'ibadet', 'zincir', 'gelisim', 'kitap'];
-// Yatay kaydırmayı yakalar; yatay kayan bir şeridin üstünden başladıysa karışmaz
-function kaydirKur(alan, is) {
+// Yatay kaydırmayı yakalar. Yatay kayan bir şerit o yöne hâlâ kayabiliyorsa ona karışmaz.
+// Parmak kalkmadan, eşik aşılınca geçer; böylece tarayıcı dokunuşu iptal etse de kaybolmaz.
+function kaydirKur(alan, is, uygun = () => true) {
   let b = null;
   alan.addEventListener('touchstart', e => {
-    b = null; if (e.touches.length !== 1) return;
-    for (let x = e.target; x && x !== alan; x = x.parentElement) {
-      if (/^(INPUT|TEXTAREA|SELECT)$/.test(x.tagName) || (x.scrollWidth > x.clientWidth + 4 && /auto|scroll/.test(getComputedStyle(x).overflowX))) return;
+    b = null; if (e.touches.length !== 1 || !uygun(e.target)) return;
+    let sol = false, sag = false;
+    for (let x = e.target; x && x !== alan && x.tagName; x = x.parentElement) {
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(x.tagName)) return;
+      if (x.scrollWidth > x.clientWidth + 4 && /auto|scroll/.test(getComputedStyle(x).overflowX)) {
+        if (x.scrollLeft > 2) sol = true;
+        if (x.scrollLeft + x.clientWidth < x.scrollWidth - 2) sag = true;
+      }
     }
-    b = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: e.timeStamp };
+    b = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: e.timeStamp, sol, sag };
   }, { passive: true });
-  alan.addEventListener('touchend', e => {
+  const bak = e => {
     if (!b) return;
-    const dx = e.changedTouches[0].clientX - b.x, dy = e.changedTouches[0].clientY - b.y, hizli = e.timeStamp - b.t < 700;
-    b = null; if (hizli && Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy)) is(dx < 0 ? 1 : -1);
-  }, { passive: true });
+    if (e.touches.length > 1 || e.timeStamp - b.t > 900) { b = null; return; }
+    const p = e.changedTouches[0], dx = p.clientX - b.x, dy = p.clientY - b.y;
+    if (Math.abs(dy) > 40 && Math.abs(dy) > Math.abs(dx)) { b = null; return; }      // aşağı yukarı kaydırıyor
+    if (Math.abs(dx) < 55 || Math.abs(dx) < 1.7 * Math.abs(dy)) return;
+    const engel = dx > 0 ? b.sol : b.sag; b = null;
+    if (!engel) is(dx < 0 ? 1 : -1);
+  };
+  alan.addEventListener('touchmove', bak, { passive: true });
+  alan.addEventListener('touchend', e => { bak(e); b = null; }, { passive: true });
   alan.addEventListener('touchcancel', () => { b = null; });
 }
 function sekmeKaydir(yon) {
-  const i = SEKMELER.indexOf(U.sayfa), yeni = SEKMELER[i + yon];
-  if (i < 0 || !yeni) return;
+  if (U.sayfa === 'zincir' && U.zDetay && yon < 0) return history.back();      // ayrıntıdan listeye
+  const i = SEKMELER.indexOf(U.sayfa), yeni = i < 0 ? 'bugun' : SEKMELER[i + yon];
+  if (!yeni) return;
   U.sayfa = yeni; U.zDetay = false; window.scrollTo(0, 0); ciz();
   const m = $('#sayfa'); m.classList.remove('gir-sag', 'gir-sol'); void m.offsetWidth; m.classList.add(yon > 0 ? 'gir-sag' : 'gir-sol');
+}
+
+// Telefonun geri tuşu: diğer sekmelerden Bugün'e döner, Bugün'den çıkar
+let gecHazir = false, gecBekle = false;
+function gecmisKur() {
+  if (!gecHazir || gecBekle) return;
+  const s = history.state;
+  if (U.sayfa !== 'bugun' && !s) history.pushState({ s: 1 }, '');
+  else if (U.sayfa === 'bugun' && s && s.s) { gecBekle = true; history.back(); }
+}
+function gecmisDon(e) {
+  if (gecBekle) { gecBekle = false; gecmisKur(); return; }
+  if (e.state) { if (U.sayfa === 'bugun') gecmisKur(); return; }
+  if (U.sayfa === 'bugun') return;
+  sayfacikKapat(); U.sayfa = 'bugun'; U.gun = bugun(); window.scrollTo(0, 0); ciz();
 }
 
 // ---------- Hatırlatma kurulumu ----------
@@ -160,4 +188,9 @@ function gunlukTikla(is, el) {
   }
   return undefined;
 }
-function gunlukBaslat() { kaydirKur($('#sayfa'), sekmeKaydir); }
+function gunlukBaslat() {
+  // Bütün ekranı dinle: kısa sayfalarda alttaki boşluktan da kaydırılabilsin
+  kaydirKur(document, sekmeKaydir, h => $('#perde').hidden && $('#okuyucu').hidden && !(h.closest && h.closest('.zikirmatik')));
+  if (history.state) history.replaceState(null, '');
+  gecHazir = true; window.addEventListener('popstate', gecmisDon);
+}

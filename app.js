@@ -474,8 +474,8 @@ const U = {
   secili: null,          // zincir/istatistik sayfasında seçili alışkanlık
   zDetay: false,         // zincir: liste | seçili alışkanlığın ayrıntısı
   zGecmis: 'hafta',
-  iGor: 'ramazan',       // üç aylar: ramazan | gun | ezber | izle | kaza | karne | takvim
-  gGor: 'ozet',          // gelişim: ozet | hedef | istatistik
+  iGor: 'ramazan',       // üç aylar: ramazan | gun | izle | kaza | karne | takvim
+  gGor: 'ozet',          // gelişim: ozet | hedef | ezber | istatistik
   iDonem: 'gun',         // gun | hafta | ay | yil
 };
 function seciliAliskanlik() {
@@ -492,7 +492,8 @@ function ciz() {
   $('#ibadetAd').textContent = sezonBilgi(bugun()).icinde ? 'Üç Aylar' : 'İbadet';
   const m = $('#sayfa');
   m.innerHTML = ({ bugun: bugunSayfasi, zincir: zincirSayfasi, kitap: kitapSayfasi, ibadet: ibadetSayfasi, gelisim: gelisimSayfasi, ayarlar: ayarlarSayfasi })[U.sayfa]();
-  if (U.sayfa === 'ibadet') kartlariKur(m);
+  if (U.sayfa === 'ibadet' || (U.sayfa === 'gelisim' && U.gGor === 'ezber')) kartlariKur(m);
+  gecmisKur();
   const kay = m.querySelector('.z-kay'); if (kay) kay.scrollLeft = kay.scrollWidth;      // takvim bugünü göstersin
 }
 

@@ -11,15 +11,15 @@ const SURELER = [['Fâtiha', 7, 29], ['Fîl', 5, 23], ['Kureyş', 4, 17], ['Mâ�
   ['İnşirâh', 8, 27], ['Duhâ', 11, 40], ['Leyl', 21, 71], ['Şems', 15, 54], ['Beled', 20, 82], ['Fecr', 30, 137], ['Gâşiye', 26, 92], ["A'lâ", 19, 72],
   ['Târık', 17, 61], ['Burûc', 22, 109], ['İnşikâk', 25, 107], ['Mutaffifîn', 36, 169], ['İnfitâr', 19, 80], ['Tekvîr', 29, 104], ['Abese', 42, 133], ['Nâziât', 46, 179],
   ['Nebe', 40, 173], ['Mülk', 30, 333], ['Yâsîn', 83, 729]];
-const NAMAZ_SURE = 11;                          // listenin başındaki namaz sûreleri önce, kalanlar kısadan uzuna
-const SURE_SIRA = [...SURELER.slice(0, NAMAZ_SURE), ...SURELER.slice(NAMAZ_SURE).sort((a, b) => a[2] - b[2])];
+// Ezber planı: Duhâ'dan Nâs'a 22 sûre (mushaf sırasıyla sorulur, kısadan uzuna ezberlenir)
+const DUHA = ['Duhâ', 'İnşirâh', 'Tîn', 'Alak', 'Kadr', 'Beyyine', 'Zilzâl', 'Âdiyât', 'Kâria', 'Tekâsür', 'Asr', 'Hümeze', 'Fîl', 'Kureyş', 'Mâûn', 'Kevser', 'Kâfirûn', 'Nasr', 'Tebbet', 'İhlâs', 'Felak', 'Nâs'];
 const sureBul = ad => SURELER.find(s => s[0] === ad);
 const sureOge = s => ({ id: yeniId('e'), ad: s[0], toplam: s[1], ...(s[3] ? { birim: s[3] } : {}), yapilan: 0, tamam: null });
 // Hız: [günlük kelime, yazı]; mushafta bir satır yaklaşık 9 kelime
 const HIZLAR = [[4.5, 'yarım satır'], [9, '1 satır'], [18, '2 satır'], [27, '3 satır']];
 const TEKRAR_ARA = [1, 3, 7, 16, 30, 60];      // biten ezber kaç gün sonra yeniden sorulur
 
-const bosEzber = () => ({ liste: [], kayit: {}, gunHedef: {}, cikar: [], hiz: 1, hizRam: 2 });
+const bosEzber = () => ({ liste: [], kayit: {}, gunHedef: {}, cikar: [], hiz: 1, hizRam: 2, duha: false, hafta: null });      // duha: bildikleri soruldu mu · hafta: { bas, parca: [{ id, a, b }] }
 const bosIzle = () => ({ liste: [], silinen: [], gun: 4, saat: '20:00', normal: 1, ramazan: 1 });   // gun: 0 = Pazartesi
 const ramazanMi = k => SEZONLAR.some(s => k >= s.ramazan && k < s.bayram);
 
@@ -32,34 +32,67 @@ function gunlukPay(e, yapilan, k) {
   const kalan = e.toplam - yapilan, n = Math.max(1, Math.round(HIZLAR[ramazanMi(k) ? S.ezber.hizRam : S.ezber.hiz][0] / parcaYuk(e)));
   return kalan <= n * 1.34 ? kalan : n;         // sona tek parça bırakma
 }
-// O günün hedefi: ilk işaretlemede sabitlenir, öncesinde sıradaki sûreye göre hesaplanır
+// n gün için kelime payı (Ramazan günleri kendi hızıyla)
+const haftaKap = (d, n) => Array.from({ length: n }, (_, i) => HIZLAR[ramazanMi(anah(gunEkle(d, i))) ? S.ezber.hizRam : S.ezber.hiz][0]).reduce((a, x) => a + x, 0);
+// Sıradan bir haftalık pay al. Sûre bir haftaya sığıyorsa bölünmez, uzunsa âyetlere bölünür. q: [{ e, y: ezberlenen }]
+function haftaDoldur(q, kap, tam) {
+  const l = []; let bos = kap;
+  while (q.length && bos > 0) {
+    const s = q[0], yuk = parcaYuk(s.e), kalan = s.e.toplam - s.y;
+    let n = kalan;
+    if (kalan * yuk > bos * 1.15) {
+      if (l.length && (kalan * yuk <= tam * 1.15 || bos < tam * .35)) break;
+      n = Math.min(kalan, Math.max(1, Math.round(bos / yuk)));
+    }
+    l.push({ e: s.e, a: s.y, b: s.y + n }); s.y += n; bos -= n * yuk;
+    if (n < kalan) break;
+    q.shift();
+  }
+  return l;
+}
+const haftaKalanGun = () => 7 - (bugun().getDay() + 6) % 7;
+// Bu haftanın payı hafta başında bir kez belirlenir, ilerledikçe değişmez
+function ezberHafta() {
+  const hb = haftaBasi(bugun()), bas = anah(hb), z = S.ezber;
+  if (!z.hafta || z.hafta.bas !== bas) {
+    const l = haftaDoldur(z.liste.filter(e => !e.tamam).map(e => ({ e, y: e.yapilan })), haftaKap(bugun(), haftaKalanGun()), haftaKap(hb, 7));
+    z.hafta = { bas, parca: l.map(p => ({ id: p.e.id, a: p.a, b: p.b })) };
+  }
+  return z.hafta.parca.map(p => ({ ...p, e: z.liste.find(e => e.id === p.id) })).filter(p => p.e);
+}
+// Gelecek haftalar: [{ bas: Date, parca }]
+function ezberPlan() {
+  const bu = ezberHafta(), l = [];
+  const q = S.ezber.liste.filter(e => !e.tamam).map(e => ({ e, y: Math.max(e.yapilan, ...bu.filter(p => p.e === e).map(p => p.b)) })).filter(s => s.y < s.e.toplam);
+  for (let w = gunEkle(haftaBasi(bugun()), 7); q.length && l.length < 400; w = gunEkle(w, 7)) { const kap = haftaKap(w, 7); l.push({ bas: w, parca: haftaDoldur(q, kap, kap) }); }
+  return l;
+}
+// O günün hedefi: haftadan kalan, kalan günlere eşit bölünür; ilk işaretlemede sabitlenir
 function ezberGunHedef(k) {
   if (S.ezber.gunHedef[k]) return S.ezber.gunHedef[k];
-  const e = k === anah(bugun()) && ezberSirada();
-  return e ? ezberSay(k) + gunlukPay(e, e.yapilan, k) : 0;
-}
-// Bugünden itibaren bütün listeyi günlere böl: gunler [{k, e, bas, bit}], sure Map(id → {bas, bit, gun, pay})
-function ezberPlan() {
-  const gunler = [], sure = new Map(), bk = anah(bugun());
-  let i = 0, ilk = Math.max(0, ezberGunHedef(bk) - ezberSay(bk));
-  for (const e of S.ezber.liste.filter(x => !x.tamam)) {
-    let y = e.yapilan;
-    while (y < e.toplam && i < 4000) {
-      const k = anah(gunEkle(bugun(), i)), n = i ? gunlukPay(e, y, k) : Math.min(ilk, e.toplam - y);
-      i++;
-      if (!n) continue;
-      gunler.push({ k, e, bas: y + 1, bit: y + n }); y += n;
-      const s = sure.get(e.id) || { bas: k, gun: 0, pay: n };
-      s.bit = k; s.gun++; sure.set(e.id, s);
-    }
+  if (k !== anah(bugun()) || !ezberSirada()) return 0;
+  const l = ezberHafta().filter(p => p.e.yapilan < p.b);
+  if (!l.length) { const e = ezberSirada(); return ezberSay(k) + gunlukPay(e, e.yapilan, k); }      // hafta erken bitti, sıradakinden devam
+  let t = l.reduce((a, p) => a + (p.b - p.e.yapilan) * parcaYuk(p.e), 0) / haftaKalanGun(), n = 0;
+  for (const p of l) {
+    const m = p.b - p.e.yapilan, x = Math.round(t / parcaYuk(p.e));
+    if (x < m) { n += x; break; }
+    n += m; t -= m * parcaYuk(p.e);
   }
-  return { gunler, sure };
+  return ezberSay(k) + Math.max(1, n);
+}
+// Sıradaki n parça hangi sûrelere düşüyor
+function ezberAralik(n) {
+  const l = [];
+  for (const e of S.ezber.liste.filter(x => !x.tamam)) { if (n <= 0) break; const m = Math.min(n, e.toplam - e.yapilan); l.push({ e, a: e.yapilan, b: e.yapilan + m }); n -= m; }
+  return l;
 }
 const ezberBiten = () => S.ezber.liste.filter(e => e.tamam);
 const tekrarlar = () => { const bk = anah(bugun()); return ezberBiten().filter(e => e.sonraki && e.sonraki <= bk); };
 // k gününe n ayet işle; sıradaki ezber ilerler, bitince tekrar takvimine girer
 function ezberIsle(k, n) {
   n = Math.round(n);
+  if (n > 0) ezberHafta();
   if (n > 0 && k === anah(bugun()) && !S.ezber.gunHedef[k]) { const g = ezberGunHedef(k); if (g) S.ezber.gunHedef[k] = g; }
   for (; n > 0; n--) {
     S.ezber.kayit[k] = ezberSay(k) + 1;
@@ -79,41 +112,46 @@ function ezberIsle(k, n) {
 }
 const parcaAdi = e => kac(e.birim || 'âyet');
 const aralikYaz = (e, a, b) => a === 1 && b === e.toplam ? 'tamamı' : `${a === b ? a : a + '–' + b}. ${parcaAdi(e)}`;
-const sureYaz = g => g <= 10 ? `${g} gün` : `${Math.round(g / 7)} hafta`;
+const parcaYaz = p => p.a === 0 && p.b === p.e.toplam ? `${p.b} ${parcaAdi(p.e)}` : aralikYaz(p.e, p.a + 1, p.b);
+const haftaYaz = w => `${kisaTarih(w)} – ${kisaTarih(gunEkle(w, 6))}`;
+const bilinenSec = () => new Set(DUHA.filter(ad => S.ezber.liste.some(e => e.ad === ad && e.tamam)));
+const bilinenListe = () => `<div class="bil-ust"><small>Bildiklerine dokun</small><button class="hepsi" data-is="ez-hepsi">Hepsini seç</button></div>
+  <div class="biller">${DUHA.map(ad => `<button class="bil ${ezSec.has(ad) ? 'aktif' : ''}" data-is="ez-sec" data-v="${kac(ad)}"><i>✓</i><span>${kac(ad)}<small>${sureBul(ad)[1]} âyet</small></span></button>`).join('')}</div>`;
 function ezberBolumu() {
-  const k = anah(bugun()), h = bagli('ezber'), e = ezberSirada(), tk = tekrarlar(), kalan = S.ezber.liste.filter(x => !x.tamam), biten = ezberBiten();
-  if (!h || !S.ezber.liste.length) return `<div class="program-cagri"><b>Ezber planını çıkarayım</b>
-    <p>Önce ezberinde olan sûreleri işaretle. Kalanları kısadan uzuna sıralar, uzunluğuna göre günlere bölerim. Her gün sana neyi ezberleyeceğini söylerim.</p>
-    <button class="btn ana" data-is="ez-bilinen">Bildiklerimi işaretle</button></div>`;
-  const p = ezberPlan(), hd = ezberGunHedef(k), n = ezberSay(k), kaldi = Math.max(0, hd - n), yarin = p.gunler.find(g => g.k > k);
+  const k = anah(bugun());
+  if (!bagli('ezber') || !S.ezber.duha) {
+    if (!ezSec) ezSec = bilinenSec();
+    return `<div class="program-cagri"><b>Duhâ'dan sonrasında hangilerini biliyorsun?</b><p>Bildiklerini işaretle. İşaretlemediklerini uzunluğuna göre haftalara böleceğim.</p></div>
+      ${bilinenListe()}<div class="butonlar yapis"><button class="btn ana" data-is="ez-bilinen-kaydet">Kalanları haftalara böl</button></div>`;
+  }
+  const e = ezberSirada(), tk = tekrarlar(), biten = ezberBiten(), hafta = ezberHafta(), plan = ezberPlan();
+  const hd = ezberGunHedef(k), n = ezberSay(k), kaldi = Math.max(0, hd - n);
   let s = '';
   // Bugün
   s += `<div class="ib-kart" data-ad="bugun" data-acik><div class="ib-bas"><b>🧠 Bugünkü ezberin</b><span>${e || n ? `${n} / ${hd || n}` : ''}</span></div>`;
   if (!e) s += `<p class="not" style="margin:0">Listendeki her şeyi ezberledin, maşallah. Yeni bir sûre ya da dua ekleyebilirsin.</p>`;
   else {
-    const bit = Math.min(e.toplam, e.yapilan + kaldi);
-    s += kaldi ? `<div class="ez-bugun">${kac(e.ad)}<small>${aralikYaz(e, e.yapilan + 1, bit)}</small></div>`
-      : `<div class="ez-bugun">✓ Bugünlük tamam<small>${yarin ? `Yarın: ${kac(yarin.e.ad)} ${aralikYaz(yarin.e, yarin.bas, yarin.bit)}` : ''}</small></div>`;
-    s += e.toplam <= 50 ? `<div class="ayetler">${Array.from({ length: e.toplam }, (_, i) => `<i class="${i < e.yapilan ? 'd' : i < bit && kaldi ? 'pay' : ''}">${i + 1}</i>`).join('')}</div>`
+    s += kaldi ? ezberAralik(kaldi).map(p => `<div class="ez-bugun">${kac(p.e.ad)}<small>${parcaYaz(p)}</small></div>`).join('') : `<div class="ez-bugun">✓ Bugünlük tamam<small>Sıradaki: ${kac(e.ad)}</small></div>`;
+    s += e.toplam <= 50 ? `<div class="ayetler">${Array.from({ length: e.toplam }, (_, i) => `<i class="${i < e.yapilan ? 'd' : i < e.yapilan + kaldi ? 'pay' : ''}">${i + 1}</i>`).join('')}</div>`
       : `<div class="ayetler"><div class="cubuk"><em style="width:${e.yapilan / e.toplam * 100}%"></em></div></div><div class="ib-alt"><span><b>${e.yapilan}</b> / ${e.toplam} ${parcaAdi(e)}</span></div>`;
   }
   if (e || n) s += `<div class="butonlar" style="margin-top:14px"><button class="btn sil" data-is="ez-ekle" data-n="-1" ${n ? '' : 'disabled'} aria-label="Geri al">−1</button>
-    ${e ? `<button class="btn" data-is="ez-ekle" data-n="1">+1</button>${kaldi > 1 ? `<button class="btn ana" data-is="ez-ekle" data-n="${Math.min(kaldi, e.toplam - e.yapilan)}">Hepsi tamam</button>` : ''}` : ''}</div>`;
+    ${e ? `<button class="btn" data-is="ez-ekle" data-n="1">+1</button>${kaldi > 1 ? `<button class="btn ana" data-is="ez-ekle" data-n="${kaldi}">Hepsi tamam</button>` : ''}` : ''}</div>`;
   s += `</div>`;
+  // Bu hafta
+  if (hafta.length) s += `<div class="ib-kart" data-ad="hafta" data-acik><div class="ib-bas"><b>📆 Bu haftanın ezberi</b><span>${hafta.filter(p => p.e.yapilan >= p.b).length} / ${hafta.length}</span></div>${hafta.map(p => {
+    const t = p.e.yapilan >= p.b, y = Math.max(0, p.e.yapilan - p.a);
+    return `<div class="ez-plan ez-hf ${t ? 'd' : ''}"><i>✓</i><div class="m">${kac(p.e.ad)}<small>${parcaYaz(p)}</small></div><span>${t ? 'tamam' : y ? `${y} / ${p.b - p.a}` : ''}</span></div>`;
+  }).join('')}</div>`;
   if (tk.length) s += `<div class="ib-kart" data-ad="tekrar" data-acik><div class="ib-bas"><b>🔁 Bugün tekrar et</b><span>${tk.length} ezber</span></div>${tk.map(x =>
     `<div class="tekrar-sat"><span>${kac(x.ad)}</span><button data-is="ez-tekrar" data-v="${x.id}" data-n="0">Unuttum</button><button class="ar" data-is="ez-tekrar" data-v="${x.id}" data-n="1">Okudum</button></div>`).join('')}</div>`;
-  // Bu hafta
-  const pazar = anah(gunEkle(haftaBasi(bugun()), 6)), hafta = p.gunler.filter(g => g.k <= pazar);
-  if (hafta.length) s += `<div class="ib-kart"><div class="ib-bas"><b>📆 Bu hafta</b><span>${[...new Set(hafta.map(g => kac(g.e.ad)))].slice(0, 2).join(', ')}</span></div>${hafta.map(g =>
-    `<div class="ez-gun ${g.k === k ? 'bg' : ''}"><span>${g.k === k ? 'Bugün' : GUN_UZUN[coz(g.k).getDay()]}</span><b>${kac(g.e.ad)}</b><small>${aralikYaz(g.e, g.bas, g.bit)}</small></div>`).join('')}</div>`;
-  // Plan
-  const son = p.gunler[p.gunler.length - 1];
-  if (kalan.length) s += `<div class="ib-kart"><div class="ib-bas"><b>🗓 Ezber planım</b><span>${kalan.length} sırada</span></div>
-    <p class="not" style="margin:0 0 8px">Bu hızla hepsi ${AYLAR[coz(son.k).getMonth()]} ${coz(son.k).getFullYear()} gibi biter.</p>
-    ${kalan.map((x, i) => { const q = p.sure.get(x.id); return `<div class="ez-plan"><div class="m">${kac(x.ad)}<small>${q ? `${kisaTarih(coz(q.bas))}${q.gun > 1 ? ' – ' + kisaTarih(coz(q.bit)) : ''} · ${sureYaz(q.gun)}` : ''} · ${x.yapilan ? x.yapilan + '/' : ''}${x.toplam} ${parcaAdi(x)}</small></div>
-      ${i ? `<button class="sira" data-is="ez-one" data-v="${x.id}" aria-label="Öne al">↑</button>` : ''}<button class="sira" data-is="ez-sil" data-v="${x.id}" aria-label="Çıkar">✕</button></div>`; }).join('')}
-    <button class="btn ince" data-is="ez-yeni">+ Dua, hadis ya da sûre ekle</button></div>`;
-  else s += `<button class="btn ince" data-is="ez-yeni">+ Ezber ekle</button>`;
+  // Sonraki haftalar
+  const son = plan[plan.length - 1];
+  if (son) s += `<div class="ib-kart" data-ad="plan" data-acik><div class="ib-bas"><b>🗓 Sonraki haftalar</b><span>${plan.length} hafta</span></div>
+    <p class="not" style="margin:0 0 4px">Bu hızla hepsi ${AYLAR[son.bas.getMonth()]} ${son.bas.getFullYear()} gibi biter.</p>
+    ${plan.map(w => `<div class="ez-hafta">${haftaYaz(w.bas)}${ramazanMi(anah(gunEkle(w.bas, 3))) ? ' · 🌙 Ramazan' : ''}</div>${w.parca.map(p => `<div class="ez-plan"><div class="m">${kac(p.e.ad)}<small>${parcaYaz(p)}</small></div>
+      ${p.a === p.e.yapilan ? `<button class="sira" data-is="ez-one" data-v="${p.e.id}" aria-label="${kac(p.e.ad)}: bu haftaya al">↑</button><button class="sira" data-is="ez-sil" data-v="${p.e.id}" aria-label="${kac(p.e.ad)}: çıkar">✕</button>` : ''}</div>`).join('')}`).join('')}</div>`;
+  s += `<button class="btn ince" data-is="ez-yeni">+ Başka sûre, dua ya da hadis ekle</button>`;
   // Bildiklerim
   s += `<div class="ib-kart"><div class="ib-bas"><b>✓ Ezberimde olanlar</b><span>${biten.length}</span></div>${biten.map(x => `<div class="ez-plan"><div class="m">${kac(x.ad)}<small>${x.sonraki ? 'tekrar ' + kisaTarih(coz(x.sonraki)) : 'yerleşti'}</small></div></div>`).join('')}
     <button class="btn ince" data-is="ez-bilinen">Bildiklerimi düzenle</button></div>`;
@@ -121,31 +159,35 @@ function ezberBolumu() {
   s += `<div class="ib-kart"><div class="ib-bas"><b>⚡ Hızım</b><span>günde ${HIZLAR[ramazanMi(k) ? S.ezber.hizRam : S.ezber.hiz][1]}</span></div>
     <label class="ez-hiz">Normal günlerde</label>${segment('ez-hiz', HIZLAR.slice(0, 3).map((x, i) => [String(i), x[1]]), String(S.ezber.hiz))}
     <label class="ez-hiz">Ramazan'da</label>${segment('ez-hizram', HIZLAR.slice(1).map((x, i) => [String(i + 1), x[1]]), String(S.ezber.hizRam))}
-    <p class="not">Satır, mushaftaki satır uzunluğudur. Günde en az bir âyet verilir. Hızı değiştirince plan yeniden bölünür.</p></div>`;
+    <p class="not">Satır, mushaftaki satır uzunluğudur. Hızı değiştirince haftalar yeniden bölünür.</p></div>`;
   return s;
 }
-// Ezberde olanları işaretleme: kalan sûreler plana kendiliğinden girer
 function ezberBilinenAc() {
-  ezSec = new Set(SURELER.map((s, i) => S.ezber.liste.some(e => e.ad === s[0] && e.tamam) ? String(i) : null).filter(Boolean));
-  const cip = (s, i) => `<button class="cip ${ezSec.has(String(i)) ? 'aktif' : ''}" data-is="ez-sec" data-v="${i}">${kac(s[0])}</button>`;
-  sayfacikAc(`<h3>Ezberinde hangileri var?</h3>
-    <div class="alan"><label>Namaz sûreleri <button class="hepsi" data-is="ez-hepsi">Hepsini seç</button></label><div class="sureler">${SURELER.slice(0, NAMAZ_SURE).map(cip).join('')}</div></div>
-    <div class="alan"><label>Diğer sûre ve âyetler</label><div class="sureler">${SURELER.slice(NAMAZ_SURE).map((s, i) => cip(s, i + NAMAZ_SURE)).join('')}</div></div>
-    <div class="butonlar yapis"><button class="btn" data-is="kapat">Vazgeç</button><button class="btn ana" data-is="ez-bilinen-kaydet">Planımı çıkar</button></div>`);
+  ezSec = bilinenSec();
+  sayfacikAc(`<h3>Ezberinde hangileri var?</h3>${bilinenListe()}
+    <div class="butonlar yapis"><button class="btn" data-is="kapat">Vazgeç</button><button class="btn ana" data-is="ez-bilinen-kaydet">Haftalara böl</button></div>`);
 }
 function ezberBilinenKaydet() {
-  const l = S.ezber.liste, bk = anah(bugun());
-  let sira = l.filter(e => e.bilinen).length;
-  SURELER.forEach((s, i) => {
-    let e = l.find(x => x.ad === s[0]);
-    if (ezSec.has(String(i))) {
-      if (e && e.tamam) return;
-      if (!e) l.push(e = sureOge(s));
+  const z = S.ezber, bk = anah(bugun());
+  if (!z.duha) {      // ilk kurulum: eski plandan yalnız başlananlar, ezberlenenler ve elle yazılanlar kalır
+    z.cikar = []; z.liste = z.liste.filter(e => e.tamam || e.yapilan || !sureBul(e.ad) || DUHA.includes(e.ad));
+  }
+  let sira = z.liste.filter(e => e.bilinen).length;
+  for (const ad of DUHA) {
+    let e = z.liste.find(x => x.ad === ad);
+    if (ezSec.has(ad)) {
+      if (e && e.tamam) continue;
+      if (!e) z.liste.push(e = sureOge(sureBul(ad)));
       // Bildikleri de unutulmasın: tekrarları günlere yayılır
       Object.assign(e, { yapilan: e.toplam, tamam: bk, bilinen: true, asama: 3, sonraki: anah(gunEkle(bugun(), 2 + sira++)) });
     } else if (e && e.tamam) Object.assign(e, { yapilan: 0, tamam: null, bilinen: false, sonraki: null });
-  });
-  for (const s of SURE_SIRA) if (!l.some(e => e.ad === s[0]) && !S.ezber.cikar.includes(s[0])) l.push(sureOge(s));
+    else if (!e && !z.cikar.includes(ad)) z.liste.push(sureOge(sureBul(ad)));
+  }
+  if (!z.duha) {      // başlanmış olan önce, sonra kısadan uzuna, en sonda elle yazılanlar
+    const no = e => e.tamam ? 0 : e.yapilan ? 1 : sureBul(e.ad) ? 2 + sureBul(e.ad)[2] : 9999;
+    z.liste.sort((a, b) => no(a) - no(b)); z.duha = true;
+  }
+  z.hafta = null; delete z.gunHedef[bk]; ezSec = null;
   bagKur(PROGRAM.find(p => p.t === 'ezber'), true, S.ayar.progSeviye ?? 1);
   kaydet();
 }
@@ -153,7 +195,7 @@ function ezberBilinenKaydet() {
 function ezberGuncelle() {
   let d = false;
   for (const e of S.ezber.liste) { const s = sureBul(e.ad); if (s && s[1] !== e.toplam && !e.yapilan && !e.tamam) { e.toplam = s[1]; if (s[3]) e.birim = s[3]; d = true; } }
-  if (d) kaydet();
+  if (d) { S.ezber.hafta = null; kaydet(); }
 }
 const ayarSat = (ad, v, is, alan, alt) => `<div class="ayar-sat"><span>${ad}<small>${alt}</small></span>
   <button data-is="${is}" data-v="${alan}" data-n="-1" ${v <= 1 ? 'disabled' : ''} aria-label="${ad} azalt">−</button><b>${v}</b><button data-is="${is}" data-v="${alan}" data-n="1" aria-label="${ad} artır">+</button></div>`;
@@ -239,30 +281,33 @@ function ezberIzleUyarisi() {
     + (t ? `<div class="uyari">🔁 <span>${t} ezberini tekrar etme zamanı.</span><button data-is="git-ib" data-v="ezber">Aç</button></div>` : '');
 }
 
+// Liste ya da hız değişti: haftayı ve bugünün başlanmamış payını yeniden hesapla
+function ezberYeni() { S.ezber.hafta = null; if (!ezberSay(anah(bugun()))) delete S.ezber.gunHedef[anah(bugun())]; }
+
 // ---------- Tıklamalar (ibadetTikla ile aynı sözleşme) ----------
 function ezberTikla(is, el) {
   const v = el.dataset.v, n = Number(el.dataset.n), bk = anah(bugun());
   const bulE = () => S.ezber.liste.find(e => e.id === v), bulV = () => S.izle.liste.find(x => x.id === v);
   switch (is) {
-    case 'git-ib': U.sayfa = 'ibadet'; U.iGor = v; window.scrollTo(0, 0); return true;
+    case 'git-ib': if (v === 'ezber') { U.sayfa = 'gelisim'; U.gGor = v; } else { U.sayfa = 'ibadet'; U.iGor = v; } window.scrollTo(0, 0); return true;
     case 'ez-ekle': ezberIsle(bk, n); bagYansit('ezber', bk); titret(); return true;
-    case 'ez-hiz': S.ezber.hiz = Number(v); kaydet(); return true;
-    case 'ez-hizram': S.ezber.hizRam = Number(v); kaydet(); return true;
+    case 'ez-hiz': S.ezber.hiz = Number(v); ezberYeni(); kaydet(); return true;
+    case 'ez-hizram': S.ezber.hizRam = Number(v); ezberYeni(); kaydet(); return true;
     case 'ez-bilinen': ezberBilinenAc(); return false;
-    case 'ez-hepsi': for (let i = 0; i < NAMAZ_SURE; i++) { ezSec.add(String(i)); document.querySelector(`#sayfacik [data-is=ez-sec][data-v="${i}"]`).classList.add('aktif'); } return false;
-    case 'ez-bilinen-kaydet': ezberBilinenKaydet(); sayfacikKapat(); window.scrollTo(0, 0); tost('Ezber planın hazır'); return true;
+    case 'ez-hepsi': DUHA.forEach(ad => ezSec.add(ad)); document.querySelectorAll('.bil').forEach(x => x.classList.add('aktif')); return false;
+    case 'ez-bilinen-kaydet': ezberBilinenKaydet(); sayfacikKapat(); window.scrollTo(0, 0); tost('Haftalık ezber planın hazır'); return true;
     case 'ez-tekrar': {
       const e = bulE();
       e.asama = n ? e.asama + 1 : 0;
       e.sonraki = e.asama < TEKRAR_ARA.length ? anah(gunEkle(bugun(), TEKRAR_ARA[e.asama])) : null;
       tost(e.sonraki ? `Sıradaki tekrar ${kisaTarih(coz(e.sonraki))}` : `${e.ad} iyice yerleşti`); kaydet(); titret(); return true;
     }
-    case 'ez-one': { const e = bulE(); S.ezber.liste = [e, ...S.ezber.liste.filter(x => x !== e)]; kaydet(); return true; }
+    case 'ez-one': { const e = bulE(); S.ezber.liste = [e, ...S.ezber.liste.filter(x => x !== e)]; ezberYeni(); kaydet(); return true; }
     case 'ez-sil': {
       const e = bulE();
       if (!confirm(`${e.ad} planından çıkarılsın mı?`)) return false;
       if (sureBul(e.ad)) S.ezber.cikar.push(e.ad);
-      S.ezber.liste = S.ezber.liste.filter(x => x !== e); kaydet(); return true;
+      S.ezber.liste = S.ezber.liste.filter(x => x !== e); ezberYeni(); kaydet(); return true;
     }
     case 'ez-yeni': ezberEkleAc(); return false;
     case 'ez-sec': if (!ezSec.delete(v)) ezSec.add(v); el.classList.toggle('aktif'); return false;
@@ -272,7 +317,7 @@ function ezberTikla(is, el) {
       if (ad) l.push({ ad, toplam: Math.max(1, Math.round(Number($('#ezN').value) || 1)), birim: 'parça' });
       if (!l.length) { tost('Bir sûre seç ya da adını yaz'); return false; }
       S.ezber.liste.push(...l.map(x => ({ id: yeniId('e'), yapilan: 0, tamam: null, ...x })));
-      kaydet(); sayfacikKapat(); return true;
+      ezberYeni(); kaydet(); sayfacikKapat(); return true;
     }
     case 'iz-tik': { const x = bulV(); x.izlendi = x.izlendi ? null : bk; kaydet(); titret(); return true; }
     case 'iz-gun': S.izle.gun = Number(v); kaydet(); return true;
