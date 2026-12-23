@@ -511,7 +511,7 @@ function bugunSayfasi() {
     <button data-is="gun-ileri" ${bugunMu ? 'disabled' : ''} aria-label="Sonraki gün">›</button></div>`;
 
   if (!l.length) {
-    return h + (bugunMu ? orucUyarisi() : '') + `<div class="bos"><div class="buyuk">⛓</div><b>Henüz alışkanlık yok</b><br>Sağ alttaki <b>+</b> ile ilkini ekle: kitap okuma, spor, su…<br><button class="btn ana" style="margin-top:16px;padding:12px 20px" data-is="prog-ac">🌙 İbadet programı kur</button></div>`;
+    return h + (bugunMu ? orucUyarisi() + (bltAcik() ? bltUyari() : '') : '') + `<div class="bos"><div class="buyuk">⛓</div><b>Henüz alışkanlık yok</b><br>Sağ alttaki <b>+</b> ile ilkini ekle: kitap okuma, spor, su…<br><button class="btn ana" style="margin-top:16px;padding:12px 20px" data-is="prog-ac">🌙 İbadet programı kur</button>${bltAcik() ? '' : '<br><button class="kucuk-btn" style="margin-top:12px" data-is="blt-ac">☁️ Buluttaki yedeğimi geri getir</button>'}</div>`;
   }
   // Haftalık hedefi zaten tutmuş alışkanlıklar ayrı ve soluk gösterilir
   const plan = l.filter(x => gerekli(x, U.gun) || tamam(x, k)), disi = l.filter(x => !plan.includes(x));
@@ -630,6 +630,7 @@ function ayKart(h, k, soluk) {
 }
 
 function yedekUyarisi() {
+  if (bltAcik()) return bltUyari();
   if (!S.aliskanliklar.length || !Object.keys(S.kayit).length) return '';
   const son = S.ayar.sonYedek ? new Date(S.ayar.sonYedek) : null;
   if (son && (Date.now() - son) < 7 * 864e5) return '';
@@ -1025,8 +1026,9 @@ function ayarlarSayfasi() {
 
   <h2>Yedekleme</h2>
   <div class="grup">
+    ${bltSatir()}
     <button class="oge" data-is="yedekle"><div class="m">💾 Yedeği indir<small>Son yedek: ${sonY}</small></div><span class="ok">›</span></button>
-    <button class="oge" data-is="paylas"><div class="m">☁️ Drive'a / WhatsApp'a gönder<small>Yedek dosyasını paylaşım menüsüyle istediğin yere kaydet</small></div><span class="ok">›</span></button>
+    <button class="oge" data-is="paylas"><div class="m">📤 Drive'a / WhatsApp'a gönder<small>Yedek dosyasını paylaşım menüsüyle istediğin yere kaydet</small></div><span class="ok">›</span></button>
     <label class="oge"><div class="m">📂 Yedekten geri yükle<small>Daha önce aldığın .json dosyasını seç</small></div><span class="ok">›</span>
       <input type="file" id="iceAl" accept=".json,application/json" hidden></label>
   </div>
@@ -1042,7 +1044,7 @@ function ayarlarSayfasi() {
     <button class="oge" data-is="yukle"><div class="m">📲 Ana ekrana ekle<small>${kuruluMu() ? 'Uygulama olarak açık' : 'Telefonda uygulama gibi açılır, çevrimdışı çalışır'}</small></div><span class="ok">›</span></button>
     <button class="oge kirmizi" data-is="sifirla"><div class="m">Tüm verileri sil</div></button>
   </div>
-  <p class="not">Gelişim v3 · ${S.aliskanliklar.length} alışkanlık · ${S.kitaplar.length} kitap · ${Object.values(S.kayit).reduce((a, x) => a + Object.keys(x).length, 0)} kayıt · veriler yalnızca bu cihazda</p>`;
+  <p class="not">Gelişim v3 · ${S.aliskanliklar.length} alışkanlık · ${S.kitaplar.length} kitap · ${Object.values(S.kayit).reduce((a, x) => a + Object.keys(x).length, 0)} kayıt · veriler ${bltAcik() ? 'bu cihazda ve kendi GitHub deponda' : 'yalnızca bu cihazda'}</p>`;
 }
 
 // ---------- Alt sayfalar (modal) ----------
@@ -1223,7 +1225,7 @@ document.addEventListener('click', e => {
   const is = el.dataset.is, h = el.dataset.id ? bul(el.dataset.id) : null;
   const k = anah(U.gun);
   if (h && h.bag === 'namaz' && (is === 'arti' || is === 'eksi')) return gunAc(h, k);   // vakit seçtir
-  const ib = ibadetTikla(is, el) ?? ezberTikla(is, el) ?? ramazanTikla(is, el);
+  const ib = ibadetTikla(is, el) ?? ezberTikla(is, el) ?? ramazanTikla(is, el) ?? bltTikla(is, el);
   if (ib === false) return;
   if (ib === undefined) switch (is) {
     case 'gun-geri': U.gun = gunEkle(U.gun, -1); break;
@@ -1409,7 +1411,7 @@ document.addEventListener('change', e => {
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && !$('#perde').hidden) sayfacikKapat();
   if (e.key === 'Enter' && !$('#perde').hidden && e.target.tagName !== 'TEXTAREA') {
-    const b = document.querySelector('[data-is="m-kaydet"], [data-is="zikir-kaydet"], [data-is="hedef-kaydet"], [data-is="iz-kaydet"], [data-is="ez-kaydet"], [data-is="f-kaydet"], [data-is="k-kaydet"], [data-is="ks-kaydet"]');
+    const b = document.querySelector('[data-is="m-kaydet"], [data-is="zikir-kaydet"], [data-is="hedef-kaydet"], [data-is="iz-kaydet"], [data-is="ez-kaydet"], [data-is="blt-bagla"], [data-is="f-kaydet"], [data-is="k-kaydet"], [data-is="ks-kaydet"]');
     if (b) { e.preventDefault(); b.click(); }
   }
 });
@@ -1434,6 +1436,13 @@ async function yedekPaylas() {
     catch (e) { if (e.name !== 'AbortError') tost('Paylaşılamadı, indiriliyor'); else return; indir(f); yedekAlindi(); }
   } else { indir(f); yedekAlindi(); tost('Paylaşım yok, dosya indirildi'); }
 }
+// Yedekteki veriyi telefondakinin yerine koy (bildirim izni bu cihaza aittir, korunur)
+function veriYerlestir(v) {
+  const bildirim = S.ayar.bildirim;
+  v = { ...v }; delete v.uygulama; delete v.tarih; delete v.cihaz;
+  S = birlestir(v); S.ayar.bildirim = bildirim;
+  kaydet(); temaUygula(); rozetKontrol(true); U.secili = null;
+}
 async function yedekYukle(dosya) {
   try {
     const v = JSON.parse(await dosya.text());
@@ -1441,10 +1450,7 @@ async function yedekYukle(dosya) {
     const gun = Object.values(v.kayit).reduce((a, x) => a + Object.keys(x).length, 0);
     const kit = Array.isArray(v.kitaplar) ? v.kitaplar.length : 0;
     if (!confirm(`${v.aliskanliklar.length} alışkanlık, ${kit} kitap ve ${gun} kayıt yüklenecek. Şu anki veriler bunlarla değişsin mi?`)) return;
-    const bildirim = S.ayar.bildirim;
-    delete v.uygulama; delete v.tarih;
-    S = birlestir(v); S.ayar.bildirim = bildirim;
-    kaydet(); rozetKontrol(true); U.secili = null; tost('Yedek yüklendi'); ciz();
+    veriYerlestir(v); tost('Yedek yüklendi'); ciz();
   } catch (e) { tost('Bu dosya Gelişim yedeği değil'); }
 }
 
@@ -1609,3 +1615,4 @@ ciz();
 hatirlatKontrol();
 durumuSwyeYaz();
 if (new URLSearchParams(location.search).get('ac')) { const ac = new URLSearchParams(location.search).get('ac'); history.replaceState(null, '', './'); if (['izle', 'ramazan'].includes(ac)) bolumAc(ac); }
+bltBaslat();

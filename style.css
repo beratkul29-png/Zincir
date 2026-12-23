@@ -618,3 +618,14 @@ a.m { color: inherit; text-decoration: none; overflow-wrap: anywhere; }
 .oruc-serit b { margin-left: auto; font-size: 18px; }
 .oruc-serit small { color: var(--soluk); }
 i.anahtar { display: block; }
+
+/* Otomatik yedek */
+.adimlar { margin: 0 0 14px; padding: 0; list-style: none; display: grid; gap: 14px; }
+.adimlar li { display: grid; gap: 6px; }
+.adimlar li > span { font-size: 13px; color: var(--soluk); }
+.adimlar li > span b { color: var(--yazi); }
+.adimlar input { width: 100%; background: var(--kart2); border: 1.5px solid transparent; border-radius: 12px; padding: 12px; color: var(--yazi); font: inherit; outline: none; }
+.adimlar input:focus { border-color: var(--vurgu); }
+.blt-durum { margin: 0 0 14px; font-size: 15px; }
+.blt-durum small { color: var(--soluk); }
+a.btn:not(.ana) { color: var(--yazi); }

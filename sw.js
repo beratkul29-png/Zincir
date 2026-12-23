@@ -1,6 +1,6 @@
 // Gelişim service worker: çevrimdışı çalışma + hatırlatıcı bildirimi
-const SURUM = 'zincir-v13';
-const DOSYALAR = ['./', 'index.html', 'style.css', 'app.js', 'ibadet.js', 'ezber.js', 'ramazan.js', 'manifest.webmanifest',
+const SURUM = 'zincir-v14';
+const DOSYALAR = ['./', 'index.html', 'style.css', 'app.js', 'ibadet.js', 'ezber.js', 'ramazan.js', 'bulut.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
@@ -15,7 +15,8 @@ self.addEventListener('activate', e => {
 
 // Önce ağ, tarayıcı önbelleğine güvenmeden (yeni sürüm hemen gelsin), ağ yoksa önbellek
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
+  // Başka sitelere giden istekler (GitHub yedeği) önbelleğe girmez
+  if (e.request.method !== 'GET' || !e.request.url.startsWith(self.location.origin)) return;
   e.respondWith(
     fetch(e.request, { cache: 'no-cache' }).then(r => {
       const kopya = r.clone();
