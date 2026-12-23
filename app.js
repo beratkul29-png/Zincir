@@ -21,6 +21,7 @@ function bosDurum() {
     notlar: {},               // { alışkanlıkId: { 'YYYY-MM-DD': 'not' } }
     rozetler: {},             // { rozetId: 'kazanıldığı gün' }
     ibadet: bosIbadet(),     // namaz, oruç, zikir, kaza, hatim (ibadet.js)
+    ezber: bosEzber(), izle: bosIzle(),   // ezber.js
     muhasebe: {},             // { haftaBaşı: { iyi, zor, hedef } }
     hedefler: [],             // { id, metin, bitis, tamam }
     ayar: { saat: '21:00', bildirim: false, sonYedek: null, sonKitap: null },
@@ -44,7 +45,7 @@ function birlestir(s) {
     ...b, ...s, ayar: { ...b.ayar, ...(s.ayar || {}) }, kayit: s.kayit || {}, mola: s.mola || {},
     kitaplar: Array.isArray(s.kitaplar) ? s.kitaplar : [], kitapKayit: s.kitapKayit || {},
     notlar: s.notlar || {}, rozetler: s.rozetler || {},
-    ibadet: ibadetBirlestir(s.ibadet), muhasebe: s.muhasebe || {}, hedefler: Array.isArray(s.hedefler) ? s.hedefler : [], surum: b.surum,
+    ibadet: ibadetBirlestir(s.ibadet), ezber: { ...b.ezber, ...(s.ezber || {}) }, izle: { ...b.izle, ...(s.izle || {}) }, muhasebe: s.muhasebe || {}, hedefler: Array.isArray(s.hedefler) ? s.hedefler : [], surum: b.surum,
   };
 }
 let S = yukle();
@@ -69,9 +70,14 @@ const gunFarki = (a, b) => Math.round((b - a) / 864e5);
 
 // ---------- Alışkanlık mantığı ----------
 const deger = (h, k) => (S.kayit[h.id] || {})[k] || 0;
-const hedef = h => h.tur === 'evet' ? 1 : Math.max(1, Number(h.hedef) || 1);
 // Hedef sonradan değiştiyse eski günler eski hedefle ölçülür
-const hedefGun = (h, k) => { const e = h.tur === 'evet' ? null : (h.eskiHedef || []).find(x => k <= x.bit); return e ? e.hedef : hedef(h); };
+// h.ramazan varsa Ramazan günlerinde o hedef geçerlidir.
+const hedefGun = (h, k) => {
+  if (h.tur === 'evet') return 1;
+  const e = (h.eskiHedef || []).find(x => k <= x.bit) || h;
+  return Math.max(1, Number(e.ramazan && ramazanMi(k) ? e.ramazan : e.hedef) || 1);
+};
+const hedef = h => hedefGun(h, anah(bugun()));
 const tamam = (h, k) => deger(h, k) >= hedefGun(h, k);
 const birim = h => h.tur === 'evet' ? 'gün' : (h.birim || '');
 const sayi = n => Number.isInteger(n) ? n.toLocaleString('tr-TR') : n.toLocaleString('tr-TR', { maximumFractionDigits: 1 });
@@ -517,7 +523,7 @@ function bugunSayfasi() {
       <div class="yazi"><span>${yapilan} / ${plan.length} tamamlandı</span><span>%${yuzde}</span></div></div>`;
   }
   if (bugunMu) h += `<div class="gun-sozu">💬 <span>${kac(gununSozu())}</span></div>`;
-  if (bugunMu) h += mubarekUyarisi();
+  if (bugunMu) h += mubarekUyarisi() + ezberIzleUyarisi();
   h += yedekUyarisi() + hatirlatmaUyarisi();
   const gor = anaGorunum(), kartCiz = gor === 'yil' ? panoKart : gor === 'ay' ? ayKart : kart;
   const sar = icerik => gor === 'ay' ? `<div class="ay-pano">${icerik}</div>` : icerik;
@@ -1211,7 +1217,7 @@ document.addEventListener('click', e => {
   const is = el.dataset.is, h = el.dataset.id ? bul(el.dataset.id) : null;
   const k = anah(U.gun);
   if (h && h.bag === 'namaz' && (is === 'arti' || is === 'eksi')) return gunAc(h, k);   // vakit seçtir
-  const ib = ibadetTikla(is, el);
+  const ib = ibadetTikla(is, el) ?? ezberTikla(is, el);
   if (ib === false) return;
   if (ib === undefined) switch (is) {
     case 'gun-geri': U.gun = gunEkle(U.gun, -1); break;
@@ -1389,13 +1395,14 @@ document.querySelectorAll('.alt-menu button').forEach(b => b.addEventListener('c
 $('#fab').addEventListener('click', () => U.sayfa === 'kitap' ? kitapFormAc(null) : formAc(null));
 
 document.addEventListener('change', e => {
+  if (e.target.id === 'izSaat') { S.izle.saat = e.target.value || '20:00'; kaydet(); }
   if (e.target.id === 'saat') { S.ayar.saat = e.target.value || '21:00'; kaydet(); tost(`Hatırlatma ${S.ayar.saat}`); }
   if (e.target.id === 'iceAl' && e.target.files[0]) yedekYukle(e.target.files[0]);
 });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && !$('#perde').hidden) sayfacikKapat();
   if (e.key === 'Enter' && !$('#perde').hidden && e.target.tagName !== 'TEXTAREA') {
-    const b = document.querySelector('[data-is="m-kaydet"], [data-is="zikir-kaydet"], [data-is="hedef-kaydet"], [data-is="f-kaydet"], [data-is="k-kaydet"], [data-is="ks-kaydet"]');
+    const b = document.querySelector('[data-is="m-kaydet"], [data-is="zikir-kaydet"], [data-is="hedef-kaydet"], [data-is="iz-kaydet"], [data-is="ez-kaydet"], [data-is="f-kaydet"], [data-is="k-kaydet"], [data-is="ks-kaydet"]');
     if (b) { e.preventDefault(); b.click(); }
   }
 });
@@ -1444,10 +1451,10 @@ async function bildirimDegistir() {
   arkaPlanKaydi();
   bildirimGoster('Hatırlatıcı açık ⛓', 'Her alışkanlığın saati geldiğinde yapılmamışsa haber vereceğim.');
 }
-async function bildirimGoster(baslik, govde, etiket = 'gunluk') {
+async function bildirimGoster(baslik, govde, etiket = 'gunluk', ac = '') {
   try {
     const r = await navigator.serviceWorker?.getRegistration();
-    const sec = { body: govde, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: etiket };
+    const sec = { body: govde, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: etiket, data: { ac } };
     if (r) await r.showNotification(baslik, sec); else new Notification(baslik, sec);
   } catch (e) { /* bildirim gösterilemedi */ }
 }
@@ -1468,6 +1475,7 @@ async function hatirlatKontrol() {
     }
   } catch (e) { /* önbellek yok */ }
   const b = bildirilenler();
+  izleHatirlat(b);
   const yeni = saatiGelenler().filter(h => !b.ids.includes(h.id));
   if (!yeni.length) return;
   b.ids.push(...yeni.map(h => h.id)); kaydet();
@@ -1494,6 +1502,7 @@ function durumuSwyeYaz() {
     yapilan: aktifler().filter(h => tamam(h, bk)).map(h => h.id),
     mola: Object.keys(S.mola).filter(k => k >= bk),
     sozler: SOZLER,
+    izle: izleOzet(),
   };
   caches.open('zincir-durum').then(c => c.put('durum', new Response(JSON.stringify(d)))).catch(() => {});
 }
@@ -1584,7 +1593,12 @@ function temaUygula() {
 }
 matchMedia('(prefers-color-scheme: light)').addEventListener?.('change', temaUygula);
 temaUygula();
+// Bildirimden açılınca ilgili bölüme git
+function bolumAc(ac) { if (!ac) return; sayfacikKapat(); U.sayfa = 'ibadet'; U.iGor = ac; ciz(); }
+navigator.serviceWorker?.addEventListener('message', e => bolumAc(e.data && e.data.ac));
+hazirListeyiEkle();
 rozetKontrol(true);   // geçmişte zaten kazanılmış rozetleri sessizce işle
 ciz();
 hatirlatKontrol();
 durumuSwyeYaz();
+if (new URLSearchParams(location.search).get('ac') === 'izle') { history.replaceState(null, '', './'); bolumAc('izle'); }

@@ -49,25 +49,26 @@ function sezonBilgi(d) {
 }
 const mubarekGun = k => MUBAREK.find(m => m[0] === k);
 
-// ---------- Alışkanlık bağları: h.bag = namaz | kuran | zikir | kaza ----------
+// ---------- Alışkanlık bağları: h.bag = namaz | kuran | zikir | kaza | ezber ----------
 const bagli = t => aktifler().find(h => h.bag === t);
 const namazSay = k => Object.keys(S.ibadet.namaz[k] || {}).length;
 const zikirSay = k => Object.values(S.ibadet.zikir[k] || {}).reduce((a, v) => a + v, 0);
 const kazaSay = k => Object.values(S.ibadet.kaza.kilinan[k] || {}).reduce((a, v) => a + v, 0);
-const BAG_SAY = { namaz: namazSay, zikir: zikirSay, kaza: kazaSay };
+const BAG_SAY = { namaz: namazSay, zikir: zikirSay, kaza: kazaSay, ezber: k => ezberSay(k) };
 function bagYansit(t, k) {
   const h = bagli(t);
   if (h) degerYaz(h, k, BAG_SAY[t](k)); else kaydet();
 }
 // Alışkanlık sonradan eklendiyse önceki ibadet kayıtlarını ona da işle
 function bagGecmis(h) {
-  const kaynak = { namaz: S.ibadet.namaz, zikir: S.ibadet.zikir, kaza: S.ibadet.kaza.kilinan }[h.bag];
+  const kaynak = { namaz: S.ibadet.namaz, zikir: S.ibadet.zikir, kaza: S.ibadet.kaza.kilinan, ezber: S.ezber.kayit }[h.bag];
   for (const k of Object.keys(kaynak || {})) { const v = BAG_SAY[h.bag](k); if (v) (S.kayit[h.id] = S.kayit[h.id] || {})[k] = v; }
 }
 // Bugün sayfasındaki + / − ile değişen miktarı ibadet kaydına işle
 function bagaIsle(h, k, fark) {
   if (!fark) return;
   if (h.bag === 'kuran') hatimKontrol();
+  if (h.bag === 'ezber') ezberIsle(k, fark);
   if (h.bag === 'zikir') {
     const z = S.ibadet.zikir[k] = S.ibadet.zikir[k] || {};
     if (fark > 0) z.diger = (z.diger || 0) + fark;
@@ -128,7 +129,9 @@ const kazaOrucKalan = () => Math.max(0, (S.ibadet.kaza.oruc || 0) - orucSay('0',
 function ibadetSayfasi() {
   const d = U.gun, k = anah(d), bg = bugun(), sb = sezonBilgi(d);
   let h = sezonKarti(sb, d);
-  h += segment('igor', [['gun', 'Günlük'], ['kaza', 'Kaza'], ['karne', 'Karne'], ['takvim', 'Takvim']], U.iGor);
+  h += segment('igor', [['gun', 'Günlük'], ['ezber', 'Ezber'], ['izle', 'İzle'], ['kaza', 'Kaza'], ['karne', 'Karne'], ['takvim', 'Takvim']], U.iGor);
+  if (U.iGor === 'ezber') return h + ezberBolumu();
+  if (U.iGor === 'izle') return h + izleBolumu();
   if (U.iGor === 'kaza') return h + kazaBolumu();
   if (U.iGor === 'karne') return h + karneBolumu();
   if (U.iGor === 'takvim') return h + mubarekBolumu();
@@ -142,7 +145,7 @@ function ibadetSayfasi() {
   h += `<div class="ib-kart"><div class="ib-bas"><b>🕌 Namaz</b><span>${namazSay(k)}/5 vakit</span></div>${vakitDugmeleri(k)}</div>`;
   // Kur'an ve hatim
   const kh = bagli('kuran'), t = S.ibadet.hatim;
-  h += `<div class="ib-kart"><div class="ib-bas"><b>📖 Kur'an</b><span>${kh ? `${k === anah(bg) ? 'bugün' : 'o gün'} ${sayi(deger(kh, k))} / ${sayi(hedef(kh))} sayfa` : ''}</span></div>`;
+  h += `<div class="ib-kart"><div class="ib-bas"><b>📖 Kur'an</b><span>${kh ? `${k === anah(bg) ? 'bugün' : 'o gün'} ${sayi(deger(kh, k))} / ${sayi(hedefGun(kh, k))} sayfa` : ''}</span></div>`;
   if (!kh) h += `<button class="btn ince" data-is="bag-ekle" data-v="kuran">Kur'an okuma takibini başlat</button>`;
   else {
     h += `<div class="hizli">${[-1, 1, 5, 20].map(n => `<button data-is="kuran-ekle" data-v="${n}" aria-label="${n} sayfa">${n > 0 ? '+' + n : '−1'}${n === 20 ? '<small>cüz</small>' : ''}</button>`).join('')}</div>`;
@@ -232,7 +235,8 @@ function karneBolumu() {
   let h = `<h2>${sb.icinde ? 'Şimdiye kadar' : 'Üç ay karnen'}</h2><div class="ozet" style="margin-top:0">
     ${kutu('Namaz', top(S.ibadet.namaz), 'vakit')}${kutu("Kur'an", kuranArasi(s.recep, son), 'sayfa')}
     ${kutu('Oruç', orucSay(s.recep, son), 'gün')}${kutu('Zikir', top(S.ibadet.zikir), '')}
-    ${kutu('Kaza', top(S.ibadet.kaza.kilinan), 'vakit')}${kutu('Hatim', S.ibadet.hatim.biten.filter(k => k >= s.recep && k <= son).length, '')}</div>`;
+    ${kutu('Kaza', top(S.ibadet.kaza.kilinan), 'vakit')}${kutu('Hatim', S.ibadet.hatim.biten.filter(k => k >= s.recep && k <= son).length, '')}
+    ${kutu('Ezber', Object.entries(S.ezber.kayit).reduce((a, [k, v]) => a + (k >= s.recep && k <= son ? v : 0), 0), 'âyet')}${kutu('Video', S.izle.liste.filter(v => v.izlendi && v.izlendi >= s.recep && v.izlendi <= son).length, 'izlendi')}</div>`;
   h += `<h2>Üç ay haritası</h2>`;
   for (const [a, b, ad] of [['recep', 'saban', 'Recep'], ['saban', 'ramazan', 'Şaban'], ['ramazan', 'bayram', 'Ramazan']]) {
     const n = gunFarki(coz(s[a]), coz(s[b]));
@@ -307,11 +311,12 @@ const PROGRAM = [
   { t: 'namaz', ad: '5 vakit namaz', emoji: '🕌', renk: '#36cfc9', birim: 'vakit', h: [5, 5, 5], adim: 1 },
   { t: 'kuran', ad: "Kur'an okumak", emoji: '📖', renk: '#73d13d', birim: 'sayfa', h: [2, 5, 20], adim: 1 },
   { t: 'zikir', ad: 'Zikir', emoji: '📿', renk: '#9254de', birim: 'zikir', h: [100, 300, 500], adim: 33 },
+  { t: 'ezber', ad: 'Ezber', emoji: '🧠', renk: '#f759ab', birim: 'âyet', h: [1, 2, 3], ram: [2, 4, 6], adim: 1 },
   { t: 'kaza', ad: 'Kaza namazı', emoji: '🧎', renk: '#4096ff', birim: 'vakit', h: [1, 2, 5], adim: 1 },
   { t: 'gece', ad: 'Gece namazı', emoji: '🌙', renk: '#2f54eb', haftada: [1, 2, 4] },
   { t: 'iyilik', ad: 'Sadaka / bir iyilik', emoji: '🤲', renk: '#ffc53d', haftada: [1, 2, 4] },
 ];
-const progYazi = (p, d) => p.haftada ? `haftada ${p.haftada[d]} gün` : `günde ${sayi(p.h[d])} ${p.birim}`;
+const progYazi = (p, d) => p.haftada ? `haftada ${p.haftada[d]} gün` : `günde ${sayi(p.h[d])} ${p.birim}${p.ram ? `, Ramazan'da ${p.ram[d]}` : ''}`;
 let prog = null;
 function progAc() {
   const v = PROGRAM.filter(p => bagli(p.t)).map(p => p.t);
@@ -338,20 +343,20 @@ function bagKur(p, istenen, d) {
     if (h) h.arsiv = false;
     else {
       h = { id: yeniId('h'), ad: p.ad, emoji: p.emoji, renk: p.renk, bag: p.t, olusturma: anah(bugun()),
-        ...(p.haftada ? { tur: 'evet' } : { tur: 'miktar', birim: p.birim, hedef: p.h[d], adim: p.adim }) };
+        ...(p.haftada ? { tur: 'evet' } : { tur: 'miktar', birim: p.birim, hedef: p.h[d], adim: p.adim, ...(p.ram ? { ramazan: p.ram[d] } : {}) }) };
       S.aliskanliklar.push(h);
     }
     bagGecmis(h);
   }
-  if (p.haftada) h.haftada = p.haftada[d]; else hedefDegis(h, p.h[d]);
+  if (p.haftada) h.haftada = p.haftada[d]; else hedefDegis(h, p.h[d], p.ram ? p.ram[d] : h.ramazan);
 }
 // Hedef değişince geçmiş günler eski hedefiyle değerlendirilsin (zincir geriye dönük kırılmasın)
-function hedefDegis(h, yeni) {
-  if (Number(h.hedef) === yeni) return;
+function hedefDegis(h, yeni, ramazan = h.ramazan) {
+  if (Number(h.hedef) === yeni && h.ramazan === ramazan) return;
   const dun = anah(gunEkle(bugun(), -1));
   // Aynı gün ikinci kez değiştiyse dünün kaydı zaten doğru, üstüne yazma
-  if (!(h.eskiHedef || []).some(x => x.bit === dun)) h.eskiHedef = [...(h.eskiHedef || []), { bit: dun, hedef: Number(h.hedef) || 1 }];
-  h.hedef = yeni;
+  if (!(h.eskiHedef || []).some(x => x.bit === dun)) h.eskiHedef = [...(h.eskiHedef || []), { bit: dun, hedef: Number(h.hedef) || 1, ...(h.ramazan ? { ramazan: h.ramazan } : {}) }];
+  h.hedef = yeni; if (ramazan) h.ramazan = ramazan;
 }
 
 // ---------- Sayfacıklar: hatim, kaza, zikir ekleme ----------
