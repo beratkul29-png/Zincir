@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14161c">
+<meta name="application-name" content="Gelişim">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Gelişim">
 <title>Gelişim</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="icon" href="icons/gelisim-512.png">
+<link rel="apple-touch-icon" href="icons/gelisim-maske-512.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -19,8 +20,7 @@
     <div class="baslik">Gelişim</div>
     <div class="tarih" id="ustTarih"></div>
   </div>
-  <div class="ust-sag"><div class="ust-zincir" id="ustZincir" title="Bugün tamamlanan"></div>
-    <button class="ust-ayar" data-is="git-ayarlar" aria-label="Ayarlar">⚙</button></div>
+  <div class="ust-sag"><button class="ust-ayar" data-is="git-ayarlar" aria-label="Ayarlar">⚙</button></div>
 </header>
 
 <main id="sayfa"></main>
@@ -32,19 +32,24 @@
   <button data-sayfa="ibadet"><span>☾</span><em id="ibadetAd">Üç Aylar</em></button>
   <button data-sayfa="zincir"><span>⛓</span>Zincir</button>
   <button data-sayfa="gelisim"><span>▥</span>Gelişim</button>
-  <button data-sayfa="kitap"><span>📚</span>Kitap</button>
+  <button data-sayfa="kitap"><span>📚</span>Kütüphane</button>
 </nav>
 
 <div class="perde" id="perde" hidden>
   <div class="sayfacik" id="sayfacik"></div>
 </div>
+<div class="okuyucu" id="okuyucu" hidden></div>
 <div class="tost" id="tost"></div>
 
+<script src="veri.js"></script>
 <script src="ibadet.js"></script>
 <script src="ezber.js"></script>
 <script src="ramazan.js"></script>
 <script src="bulut.js"></script>
 <script src="zincir.js"></script>
+<script src="yedek.js"></script>
+<script src="gunluk.js"></script>
+<script src="kutuphane.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

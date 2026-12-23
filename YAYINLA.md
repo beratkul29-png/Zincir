@@ -25,7 +25,7 @@ git commit -m "değişiklik"
 git push
 ```
 Telefondaki uygulama bir sonraki açılışta yeni sürümü alır. Veriler (alışkanlıklar,
-geçmiş) telefonda kalır, güncellemeden etkilenmez. Yine de ara sıra Ayarlar → Yedeği indir.
+geçmiş) telefonda kalır, güncellemeden etkilenmez. Yedek telefonda kendiliğinden alınır (Ayarlar → Otomatik yedek).
 
 ## Bilgisayarda denemek
 `..\AutoCut\bin\python\python.exe -m http.server 8765 --directory .` → http://localhost:8765

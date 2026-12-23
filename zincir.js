@@ -52,7 +52,7 @@ function zincirSayfasi() {
 }
 function zincirListe() {
   const l = aktifler(), oruc = orucIlk();
-  if (!l.length && !oruc) return `<div class="bos"><div class="buyuk">⛓</div>Zincir görmek için önce bir alışkanlık ekle.</div>`;
+  if (!l.length && !oruc) return `<div class="bos"><div class="buyuk">🌱</div>Zincir görmek için önce bir alışkanlık ekle.</div>`;
   const gunler = Array.from({ length: LISTE_GUN }, (_, i) => gunEkle(bugun(), -i));
   const sat = l.map(h => {
     const ilk = ilkKayit(h);
@@ -64,7 +64,7 @@ function zincirListe() {
   }).join('');
   const osat = oruc ? `<div class="z-sat" style="--c:#f4dfa3"><button class="z-ad" data-is="git-ib" data-v="ramazan">${halka(orucEnUzun() ? orucZincir() / orucEnUzun() : 0)}<span>Oruç zinciri</span></button>${gunler.map(d => {
     const k = anah(d), s = orucSonuc(k);
-    return `<button class="z-h ${s === 'd' ? 'd' : ''}" data-is="oruc-ac" data-k="${k}" aria-label="Oruç, ${kisaTarih(d)}">${s === 'd' ? '✓' : s === 'mz' ? '–' : orucGunu(k) && k > oruc && k !== anah(bugun()) ? '×' : '·'}</button>`;
+    return `<button class="z-h ${s === 'd' ? 'd' : ''}" data-is="oruc-ac" data-k="${k}" aria-label="Oruç, ${kisaTarih(d)}">${s === 'd' ? '✓' : s === 'mz' ? '–' : ramazanMi(k) && k > oruc && k !== anah(bugun()) ? '×' : '·'}</button>`;
   }).join('')}</div>` : '';
   const tum = rozetListesi();
   return `<div class="z-liste"><div class="z-sat z-bas"><span></span>${gunler.map((d, i) => `<span class="${i ? '' : 'bg'}">${GUNLER[haftaGunu(d)]}<br>${d.getDate()}</span>`).join('')}</div>${sat}${osat}</div>

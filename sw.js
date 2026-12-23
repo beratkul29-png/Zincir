@@ -1,7 +1,7 @@
 // Gelişim service worker: çevrimdışı çalışma + hatırlatıcı bildirimi
-const SURUM = 'zincir-v16';
-const DOSYALAR = ['./', 'index.html', 'style.css', 'app.js', 'ibadet.js', 'ezber.js', 'ramazan.js', 'bulut.js', 'zincir.js', 'manifest.webmanifest',
-  'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
+const SURUM = 'zincir-v17';
+const DOSYALAR = ['./', 'index.html', 'style.css', 'app.js', 'ibadet.js', 'ezber.js', 'ramazan.js', 'bulut.js', 'zincir.js', 'veri.js', 'yedek.js', 'gunluk.js', 'kutuphane.js', 'manifest.webmanifest',
+  'icons/gelisim-512.png', 'icons/gelisim-maske-512.png', 'icons/gelisim-rozet.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(SURUM).then(c => c.addAll(DOSYALAR.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
@@ -9,7 +9,7 @@ self.addEventListener('install', e => {
 
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(
-    ks.filter(k => k !== SURUM && k !== 'zincir-durum').map(k => caches.delete(k))
+    ks.filter(k => k !== SURUM && k !== 'zincir-durum' && k !== 'gelisim-kitap').map(k => caches.delete(k))
   )).then(() => self.clients.claim()));
 });
 
@@ -64,9 +64,9 @@ async function arkaPlanHatirlat() {
   if (!yeni.length) return;
   const sozler = Array.isArray(d.sozler) && d.sozler.length ? d.sozler : ['Zinciri kırma!'];
   const soz = sozler[Math.floor(new Date(simdi.getFullYear(), simdi.getMonth(), simdi.getDate()).getTime() / 864e5 + 0.5) % sozler.length];
-  await self.registration.showNotification(yeni.length === 1 ? `${yeni[0].ad} zamanı ⏰` : 'Zinciri kırma! ⛓', {
+  await self.registration.showNotification(yeni.length === 1 ? `${yeni[0].ad} zamanı ⏰` : 'Zinciri kırma! 🌱', {
     body: yeni.length === 1 ? soz : yeni.map(h => h.ad).join(', ') + ' · ' + soz,
-    icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: 'gunluk'
+    icon: 'icons/gelisim-512.png', badge: 'icons/gelisim-rozet.png', tag: 'gunluk'
   });
   d.bildirilen = { gun: bugun, ids: [...giden, ...yeni.map(h => h.id)] };
   await c.put('durum', new Response(JSON.stringify(d)));
@@ -78,7 +78,7 @@ async function tekBildir(c, d, id, bol) {
   const giden = d.bildirilen && d.bildirilen.gun === bugun ? d.bildirilen.ids : [];
   if (!b || `${p(s.getHours())}:${p(s.getMinutes())}` < b.saat || giden.includes(id)) return;
   await self.registration.showNotification(b.baslik, {
-    body: b.govde, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: id, data: { ac: b.ac }
+    body: b.govde, icon: 'icons/gelisim-512.png', badge: 'icons/gelisim-rozet.png', tag: id, data: { ac: b.ac }
   });
   d.bildirilen = { gun: bugun, ids: [...giden, id] };
   await c.put('durum', new Response(JSON.stringify(d)));

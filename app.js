@@ -23,7 +23,9 @@ function bosDurum() {
     ibadet: bosIbadet(),     // namaz, oruç, zikir, kaza, hatim (ibadet.js)
     ezber: bosEzber(), izle: bosIzle(),   // ezber.js
     muhasebe: {},             // { haftaBaşı: { iyi, zor, hedef } }
-    hedefler: [],             // { id, metin, bitis, tamam }
+    hedefler: [],             // görevler: { id, metin, bitis, tamam, oneri }
+    gorevGec: {},             // { önerilen görev: geçildiği / onaylandığı gün }
+    okuma: {}, pdfler: [],    // kütüphane: { kitapId: sayfa }, kullanıcının PDF'leri
     ayar: { saat: '21:00', bildirim: false, sonYedek: null, sonKitap: null },
   };
 }
@@ -45,7 +47,7 @@ function birlestir(s) {
     ...b, ...s, ayar: { ...b.ayar, ...(s.ayar || {}) }, kayit: s.kayit || {}, mola: s.mola || {},
     kitaplar: Array.isArray(s.kitaplar) ? s.kitaplar : [], kitapKayit: s.kitapKayit || {},
     notlar: s.notlar || {}, rozetler: s.rozetler || {},
-    ibadet: ibadetBirlestir(s.ibadet), ezber: { ...b.ezber, ...(s.ezber || {}) }, izle: { ...b.izle, ...(s.izle || {}) }, muhasebe: s.muhasebe || {}, hedefler: Array.isArray(s.hedefler) ? s.hedefler : [], surum: b.surum,
+    ibadet: ibadetBirlestir(s.ibadet), ezber: { ...b.ezber, ...(s.ezber || {}) }, izle: { ...b.izle, ...(s.izle || {}) }, muhasebe: s.muhasebe || {}, gorevGec: s.gorevGec || {}, okuma: s.okuma || {}, pdfler: Array.isArray(s.pdfler) ? s.pdfler : [], hedefler: Array.isArray(s.hedefler) ? s.hedefler : [], surum: b.surum,
   };
 }
 let S = yukle();
@@ -76,7 +78,8 @@ const hedefGun = (h, k) => {
   if (h.tur === 'evet') return 1;
   if (h.bag === 'ezber') { const g = ezberGunHedef(k); if (g) return g; }     // sûre uzunluğuna göre değişir
   const e = (h.eskiHedef || []).find(x => k <= x.bit) || h;
-  return Math.max(1, Number(e.ramazan && ramazanMi(k) ? e.ramazan : e.hedef) || 1);
+  const n = Math.max(1, Number(e.ramazan && ramazanMi(k) ? e.ramazan : e.hedef) || 1);
+  return h.bag === 'zikir' ? Math.round(n * zikirKat(k)) : n;      // Şaban ve Ramazan'da kendiliğinden artar
 };
 const hedef = h => hedefGun(h, anah(bugun()));
 const tamam = (h, k) => deger(h, k) >= hedefGun(h, k);
@@ -486,8 +489,6 @@ function ciz() {
   $('#fab').style.display = (U.sayfa === 'bugun' || U.sayfa === 'kitap') ? '' : 'none';
   $('#fab').setAttribute('aria-label', U.sayfa === 'kitap' ? 'Kitap ekle' : 'Alışkanlık ekle');
   $('#ustTarih').textContent = uzunTarih(bugun());
-  const bg = bugun(), k = anah(bg), l = aktifler().filter(h => gerekli(h, bg) || tamam(h, k));
-  $('#ustZincir').textContent = molaMi(k) ? '❄ Mola' : l.length ? `⛓ ${l.filter(h => tamam(h, k)).length}/${l.length}` : '⛓';
   $('#ibadetAd').textContent = sezonBilgi(bugun()).icinde ? 'Üç Aylar' : 'İbadet';
   const m = $('#sayfa');
   m.innerHTML = ({ bugun: bugunSayfasi, zincir: zincirSayfasi, kitap: kitapSayfasi, ibadet: ibadetSayfasi, gelisim: gelisimSayfasi, ayarlar: ayarlarSayfasi })[U.sayfa]();
@@ -508,7 +509,7 @@ function bugunSayfasi() {
     <button data-is="gun-ileri" ${bugunMu ? 'disabled' : ''} aria-label="Sonraki gün">›</button></div>`;
 
   if (!l.length) {
-    return h + (bugunMu ? orucUyarisi() + (bltAcik() ? bltUyari() : '') : '') + `<div class="bos"><div class="buyuk">⛓</div><b>Henüz alışkanlık yok</b><br>Sağ alttaki <b>+</b> ile ilkini ekle: kitap okuma, spor, su…<br><button class="btn ana" style="margin-top:16px;padding:12px 20px" data-is="prog-ac">🌙 İbadet programı kur</button>${bltAcik() ? '' : '<br><button class="kucuk-btn" style="margin-top:12px" data-is="blt-ac">☁️ Buluttaki yedeğimi geri getir</button>'}</div>`;
+    return h + (bugunMu ? ydkUyari() + gununIcerigi() + orucUyarisi() + bltUyari() : '') + `<div class="bos"><div class="buyuk">🌱</div><b>Henüz alışkanlık yok</b><br>Sağ alttaki <b>+</b> ile ilkini ekle: kitap okuma, spor, su…<br><button class="btn ana" style="margin-top:16px;padding:12px 20px" data-is="prog-ac">🌙 İbadet programı kur</button>${bltAcik() ? '' : '<br><button class="kucuk-btn" style="margin-top:12px" data-is="blt-ac">☁️ Buluttaki yedeğimi geri getir</button>'}</div>`;
   }
   // Haftalık hedefi zaten tutmuş alışkanlıklar ayrı ve soluk gösterilir
   const plan = l.filter(x => gerekli(x, U.gun) || tamam(x, k)), disi = l.filter(x => !plan.includes(x));
@@ -521,9 +522,9 @@ function bugunSayfasi() {
     h += `<div class="ilerleme"><div class="cubuk"><div class="dolu" style="width:${yuzde}%"></div></div>
       <div class="yazi"><span>${yapilan} / ${plan.length} tamamlandı</span><span>%${yuzde}</span></div></div>`;
   }
-  if (bugunMu) h += `<div class="gun-sozu">💬 <span>${kac(gununSozu())}</span></div>`;
+  if (bugunMu) h += gununIcerigi();
   if (bugunMu) h += mubarekUyarisi() + orucUyarisi() + ezberIzleUyarisi();
-  h += yedekUyarisi() + hatirlatmaUyarisi();
+  h += yedekUyarisi() + hatirlatmaUyarisi() + (bugunMu ? hatUyari() + gorevSatiri() : '');
   const gor = anaGorunum(), kartCiz = gor === 'yil' ? panoKart : gor === 'ay' ? ayKart : kart;
   const sar = icerik => gor === 'ay' ? `<div class="ay-pano">${icerik}</div>` : icerik;
   h += `<div class="baslik-sat"><h2>Alışkanlıklar</h2><div class="mini-seg">${[['liste', '☰ Liste'], ['ay', '▦ Ay'], ['yil', '⣿ Yıl']].map(([v, e]) =>
@@ -626,13 +627,7 @@ function ayKart(h, k, soluk) {
     <div class="ay-izgara">${iz}</div></div>`;
 }
 
-function yedekUyarisi() {
-  if (bltAcik()) return bltUyari();
-  if (!S.aliskanliklar.length || !Object.keys(S.kayit).length) return '';
-  const son = S.ayar.sonYedek ? new Date(S.ayar.sonYedek) : null;
-  if (son && (Date.now() - son) < 7 * 864e5) return '';
-  return `<div class="uyari">💾 <span>${son ? 'Son yedek 7 günden eski.' : 'Henüz yedek almadın.'}</span><button data-is="yedekle">Yedekle</button></div>`;
-}
+const yedekUyarisi = () => ydkUyari() + bltUyari();
 function hatirlatmaUyarisi() {
   if (anah(U.gun) !== anah(bugun())) return '';
   const kalan = saatiGelenler();
@@ -664,8 +659,8 @@ function kitapSayfasi() {
     if (k >= yb) yilSayfa += v;
     if (k >= s30) son30 += v;
   }
-  let s = '';
-  if (!kitapAliskanligi()) {
+  let s = kutuphaneUst();
+  if (S.kitaplar.length && !kitapAliskanligi()) {
     s += `<div class="uyari">📖 <span>Okuduğun sayfalar zincire de işlensin mi? Bir kitap okuma alışkanlığı oluştur.</span><button data-is="kitap-aliskanlik">Oluştur</button></div>`;
   }
   s += `<div class="ozet">
@@ -674,6 +669,7 @@ function kitapSayfasi() {
     <div class="kutu"><div class="e">Son 30 gün</div><div class="s">${sayi(Math.round(son30 / 30 * 10) / 10)}<small>sayfa/gün</small></div></div>
     <div class="kutu"><div class="e">Toplam biten</div><div class="s">${biten.length}<small>kitap</small></div></div></div>`;
 
+  if (!S.kitaplar.length) return s + `<div class="bos kucuk" style="margin-top:14px">Elindeki basılı kitapları da takip edebilirsin: "Kitap ekle" ile adını ve sayfa sayısını yaz.</div>`;
   s += `<h2>Okuyorum</h2>`;
   s += okuyor.length ? okuyor.map(kitapKarti).join('')
     : `<div class="bos kucuk">Şu an okuduğun kitap yok.<br>Sağ alttaki <b>+</b> ile ekle${sirada.length ? ' ya da sıradakilerden birine başla' : ''}.</div>`;
@@ -861,7 +857,9 @@ function grafik(d, h) {
   const G = 340, Y = 150, alt = 18, ust = 14;
   const en = Math.max(1, ...d.map(x => x.t));
   const w = G / d.length, cw = Math.max(4, w * 0.62);
-  let s = `<div class="grafik"><svg viewBox="0 0 ${G} ${Y}" role="img" aria-label="Dönem toplamları">`;
+  const ust2 = `<div class="grafik">${grafikDugme()}`;
+  if (cizgiMi()) return ust2 + cizgiGrafik(d.map(x => ({ ad: x.kisa, t: x.t })), h.renk) + `</div>`;
+  let s = ust2 + `<svg viewBox="0 0 ${G} ${Y}" role="img" aria-label="Dönem toplamları">`;
   d.forEach((x, i) => {
     const yuk = (Y - alt - ust) * x.t / en;
     const xx = i * w + (w - cw) / 2, yy = Y - alt - yuk;
@@ -893,6 +891,7 @@ function ayarlarSayfasi() {
 
   <h2>Hatırlatıcı</h2>
   <div class="grup">
+    <button class="oge" data-is="hat-kur"><div class="m">⏰ Hatırlatmaları kur<small>Bildirim izni, deneme ve telefon takvimi tek yerde</small></div><span class="ok">›</span></button>
     <label class="oge"><div class="m">Genel hatırlatma saati<small>Kendi saati olmayan alışkanlıklar için</small></div>
       <input type="time" id="saat" value="${S.ayar.saat}"></label>
     <button class="oge" data-is="bildirim"><div class="m">Bildirim gönder<small>${izin === 'denied' ? 'Bildirim izni engellenmiş: telefon ayarlarından aç' : izin === 'yok' ? 'Bu tarayıcı bildirim desteklemiyor' : 'Uygulama açıkken / arka planda (telefon izin verirse)'}</small></div>
@@ -903,7 +902,7 @@ function ayarlarSayfasi() {
 
   <h2>Yedekleme</h2>
   <div class="grup">
-    ${bltSatir()}
+    ${ydkSatir()}${bltSatir()}
     <button class="oge" data-is="yedekle"><div class="m">💾 Yedeği indir<small>Son yedek: ${sonY}</small></div><span class="ok">›</span></button>
     <button class="oge" data-is="paylas"><div class="m">📤 Drive'a / WhatsApp'a gönder<small>Yedek dosyasını paylaşım menüsüyle istediğin yere kaydet</small></div><span class="ok">›</span></button>
     <label class="oge"><div class="m">📂 Yedekten geri yükle<small>Daha önce aldığın .json dosyasını seç</small></div><span class="ok">›</span>
@@ -921,7 +920,7 @@ function ayarlarSayfasi() {
     <button class="oge" data-is="yukle"><div class="m">📲 Ana ekrana ekle<small>${kuruluMu() ? 'Uygulama olarak açık' : 'Telefonda uygulama gibi açılır, çevrimdışı çalışır'}</small></div><span class="ok">›</span></button>
     <button class="oge kirmizi" data-is="sifirla"><div class="m">Tüm verileri sil</div></button>
   </div>
-  <p class="not">Gelişim v3 · ${S.aliskanliklar.length} alışkanlık · ${S.kitaplar.length} kitap · ${Object.values(S.kayit).reduce((a, x) => a + Object.keys(x).length, 0)} kayıt · veriler ${bltAcik() ? 'bu cihazda ve kendi GitHub deponda' : 'yalnızca bu cihazda'}</p>`;
+  <p class="not">Gelişim v4 · ${S.aliskanliklar.length} alışkanlık · ${S.kitaplar.length} kitap · ${Object.values(S.kayit).reduce((a, x) => a + Object.keys(x).length, 0)} kayıt · veriler ${bltAcik() ? 'bu cihazda ve kendi GitHub deponda' : 'yalnızca bu cihazda'}</p>`;
 }
 
 // ---------- Alt sayfalar (modal) ----------
@@ -1073,7 +1072,7 @@ function paylasCiz() {
   // Alt yazı
   c.fillStyle = 'rgba(255,255,255,.92)'; c.font = '600 34px system-ui, sans-serif'; c.textAlign = 'center';
   c.fillText(ay ? `${AYLAR[ab.getMonth()]} ${ab.getFullYear()}` : 'Son 1 yıl', W / 2, ky + kartH + 70);
-  c.font = '700 30px system-ui, sans-serif'; c.fillText('⛓ Gelişim', W / 2, H - 50);
+  c.font = '700 30px system-ui, sans-serif'; c.fillText('🌱 Gelişim', W / 2, H - 50);
 }
 async function paylasGonder() {
   const t = $('#pTuval');
@@ -1102,7 +1101,7 @@ document.addEventListener('click', e => {
   const is = el.dataset.is, h = el.dataset.id ? bul(el.dataset.id) : null;
   const k = anah(U.gun);
   if (h && h.bag === 'namaz' && (is === 'arti' || is === 'eksi')) return gunAc(h, k);   // vakit seçtir
-  const ib = ibadetTikla(is, el) ?? ezberTikla(is, el) ?? ramazanTikla(is, el) ?? bltTikla(is, el) ?? zincirTikla(is, el);
+  const ib = ibadetTikla(is, el) ?? ezberTikla(is, el) ?? ramazanTikla(is, el) ?? bltTikla(is, el) ?? zincirTikla(is, el) ?? ydkTikla(is, el) ?? gunlukTikla(is, el) ?? ktpTikla(is, el);
   if (ib === false) return;
   if (ib === undefined) switch (is) {
     case 'gun-geri': U.gun = gunEkle(U.gun, -1); break;
@@ -1258,7 +1257,8 @@ document.addEventListener('click', e => {
     case 'paylas': return yedekPaylas();
     case 'yukle': return yuklemeIste();
     case 'sifirla':
-      if (!confirm('Tüm alışkanlıklar, ibadet kayıtları, kitaplar ve geçmiş silinsin mi? Önce yedek almanı öneririm. Geri alınamaz.')) return;
+      if (!confirm('Tüm alışkanlıklar, ibadet kayıtları, kitaplar ve geçmiş silinsin mi? Otomatik yedekler telefonda 30 gün daha durur.')) return;
+      ydkAl(true); localStorage.setItem(YDK_SORMA, '1');
       S = bosDurum(); kaydet(); tost('Tüm veriler silindi'); break;
     default: return;
   }
@@ -1332,14 +1332,15 @@ async function bildirimDegistir() {
   if (izin !== 'granted') { tost('Bildirim izni verilmedi'); ciz(); return; }
   S.ayar.bildirim = true; kaydet(); ciz();
   arkaPlanKaydi();
-  bildirimGoster('Hatırlatıcı açık ⛓', 'Her alışkanlığın saati geldiğinde yapılmamışsa haber vereceğim.');
+  bildirimGoster('Hatırlatıcı açık 🌱', 'Her alışkanlığın saati geldiğinde yapılmamışsa haber vereceğim.');
 }
 async function bildirimGoster(baslik, govde, etiket = 'gunluk', ac = '') {
   try {
     const r = await navigator.serviceWorker?.getRegistration();
-    const sec = { body: govde, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: etiket, data: { ac } };
+    const sec = { body: govde, icon: 'icons/gelisim-512.png', badge: 'icons/gelisim-rozet.png', tag: etiket, data: { ac } };
     if (r) await r.showNotification(baslik, sec); else new Notification(baslik, sec);
-  } catch (e) { /* bildirim gösterilemedi */ }
+    return true;
+  } catch (e) { return false; }
 }
 // Bugün hangi alışkanlıklar için bildirim gitti (her biri günde bir kez)
 function bildirilenler() {
@@ -1410,7 +1411,7 @@ function takvimDosyasi() {
     const ad = l.length === 1 ? `${l[0].emoji} ${l[0].ad}` : l.length ? l.map(h => h.emoji).join('') + ' alışkanlıkların' : 'alışkanlıkların';
     satir.push('BEGIN:VEVENT', `UID:zincir-${++n}-${Date.now()}@zincir`, `DTSTAMP:${now}`,
       `DTSTART:${anah(bas).replace(/-/g, '')}T${ss}${dd}00`, 'DURATION:PT10M', kural,
-      `SUMMARY:⛓ Gelişim: ${ad}`, `DESCRIPTION:${l.map(h => h.ad).join(', ') || 'Bugünü işaretle'}. Zinciri kırma!`,
+      `SUMMARY:🌱 Gelişim: ${ad}`, `DESCRIPTION:${l.map(h => h.ad).join(', ') || 'Bugünü işaretle'}. Zinciri kırma!`,
       'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Zinciri kırma!', 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT');
   }
   satir.push('END:VCALENDAR');
@@ -1460,6 +1461,12 @@ const RENK_TEMALARI = {
   gul: { ad: '🌸 Gül', v: '#f759ab', v2: '#ffadd2', av: '#c41d7f', z: ['#1a1218', '#251a23', '#30212d', '#3d2a3a'] },
   gece: { ad: '🔮 Gece', v: '#b37feb', v2: '#85a5ff', av: '#722ed1', z: ['#13111c', '#1c1929', '#252136', '#302b45'] },
   altin: { ad: '👑 Altın', v: '#ffc53d', v2: '#fff1b8', av: '#ad6800', z: ['#16140e', '#211e15', '#2b271b', '#383224'] },
+  gunbatimi: { ad: '🌇 Gün batımı', v: '#ff8a5c', v2: '#ff5fa2', av: '#d9480f', z: ['#1d1024', '#2c1836', '#3a2147', '#4d2e5c'] },
+  derin: { ad: '🐬 Derin mavi', v: '#4dd4ff', v2: '#5b8cff', av: '#0b7fab', z: ['#071a2b', '#0d2842', '#143556', '#1d466e'] },
+  zumrut: { ad: '💚 Zümrüt', v: '#2ee6a6', v2: '#c6f68d', av: '#087f5b', z: ['#06201b', '#0c302a', '#13403a', '#1c544c'] },
+  nar: { ad: '🍒 Nar', v: '#ff5c77', v2: '#ffb27d', av: '#c9184a', z: ['#1f0d14', '#30151f', '#401d2b', '#54293a'] },
+  neon: { ad: '⚡ Neon', v: '#c6ff3d', v2: '#3dffd2', av: '#5c7c00', z: ['#120b26', '#1e1339', '#2b1c4e', '#3b2a66'] },
+  seker: { ad: '🍭 Şeker', v: '#ff8fd8', v2: '#8fd3ff', av: '#b5179e', z: ['#1f1230', '#2d1c44', '#3a2757', '#4c356e'] },
 };
 function temaUygula() {
   const t = S.ayar.tema || 'koyu', rt = RENK_TEMALARI[S.ayar.renkTema] || RENK_TEMALARI.ates;
@@ -1484,4 +1491,4 @@ ciz();
 hatirlatKontrol();
 durumuSwyeYaz();
 if (new URLSearchParams(location.search).get('ac')) { const ac = new URLSearchParams(location.search).get('ac'); history.replaceState(null, '', './'); if (['izle', 'ramazan'].includes(ac)) bolumAc(ac); }
-bltBaslat(); zincirBaslat();
+bltBaslat(); zincirBaslat(); ydkBaslat(); gunlukBaslat(); ktpBaslat();

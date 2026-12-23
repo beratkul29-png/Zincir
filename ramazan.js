@@ -1,5 +1,5 @@
 'use strict';
-/* Ramazan modu: Ramazan'a kadar pazartesi-perşembe orucu, namaz ve zikir hazırlığı; Ramazan'da günlük liste.
+/* Ramazan modu: oruç zinciri (üç aylarda haftada 2, Ramazan'da her gün, sonrasında haftada 1), namaz ve zikir; Ramazan'da günlük liste.
    ibadet.js'ten sonra, app.js'ten ÖNCE yüklenir (yalnızca tanım). */
 
 const RAM_LISTE = [['sahur', '🌄', 'Sahura kalktım'], ['oruc', '🌙', 'Orucumu tuttum'], ['namaz', '🕌', '5 vakit namaz'], ['cuz', '📖', ''],
@@ -7,29 +7,43 @@ const RAM_LISTE = [['sahur', '🌄', 'Sahura kalktım'], ['oruc', '🌙', 'Orucu
 const RAM_GECE = ['gece', '✨', 'Gece namazı ve dua (son 10 gün)'];
 
 // ---------- Oruç zinciri ----------
-// Oruç günü: Ramazan'da her gün, diğer zamanlarda pazartesi ve perşembe
-const orucGunu = k => !ORUCSUZ.includes(k) && (ramazanMi(k) || [1, 4].includes(coz(k).getDay()));
 const orucSonuc = k => S.ibadet.oruc[k] ? 'd' : S.ibadet.mazeret[k] || molaMi(k) ? 'mz' : '';
 const orucIlk = () => Object.keys(S.ibadet.oruc).sort()[0] || null;
-function orucZincir() {
-  const ilk = orucIlk(), bk = anah(bugun());
-  let n = 0;
-  if (ilk) for (let d = bugun(), k = bk; k >= ilk; d = gunEkle(d, -1), k = anah(d)) {
-    if (!orucGunu(k)) continue;
-    const s = orucSonuc(k);
-    if (s === 'd') n++; else if (!s && k !== bk) break;      // bugün henüz bitmedi, mazeret zinciri kırmaz
+// Bir haftanın Ramazan dışı günleri: { yap, hedef, son: haftanın sayılan son günü }
+// Üç aylarda haftada 2, diğer zamanlarda 1. Bayram ve Ramazan'a denk gelen günler ile mazeret hedefi azaltır.
+function orucHafta(bas) {
+  let bos = 0, mz = 0, yap = 0, tam = 1, son = null;
+  for (let i = 0; i < 7; i++) {
+    const d = gunEkle(bas, i), k = anah(d);
+    if (ramazanMi(k) || ORUCSUZ.includes(k)) continue;
+    bos++; son = k;
+    const s = orucSonuc(k); if (s === 'd') yap++; else if (s) mz++;
+    if (sezonBilgi(d).icinde) tam = 2;
   }
-  return n;
+  return { yap, tam, son, hedef: Math.max(0, (bos === 7 ? tam : Math.floor(tam * bos / 7)) - mz) };
 }
-function orucEnUzun() {
-  const ilk = orucIlk(), bk = anah(bugun());
-  let n = 0, en = 0;
-  if (ilk) for (let d = coz(ilk), k = ilk; k <= bk; d = gunEkle(d, 1), k = anah(d)) {
-    if (!orucGunu(k)) continue;
-    const s = orucSonuc(k);
-    if (s === 'd') en = Math.max(en, ++n); else if (!s && k !== bk) n = 0;
+// Zincir tutulan oruçları sayar; biten hafta hedefin altındaysa ya da Ramazan'da bir gün boş geçtiyse kırılır
+function orucHesap() {
+  const ilk = orucIlk(), bk = anah(bugun()); let n = 0, en = 0;
+  if (ilk) for (let bas = haftaBasi(coz(ilk)), ilkHafta = true; anah(bas) <= bk; bas = gunEkle(bas, 7), ilkHafta = false) {
+    const h = orucHafta(bas);
+    for (let i = 0; i < 7; i++) {
+      const k = anah(gunEkle(bas, i));
+      if (k <= bk && ramazanMi(k)) { const s = orucSonuc(k); if (s === 'd') n++; else if (!s && k < bk && k > ilk) n = 0; }
+      if (k === h.son) { if (k < bk && h.yap < h.hedef && !ilkHafta) n = 0; else n += h.yap; }
+      en = Math.max(en, n);
+    }
   }
-  return en;
+  return { n, en };
+}
+const orucZincir = () => orucHesap().n, orucEnUzun = () => orucHesap().en;
+// Oruç için önerilen gün: Ramazan'da her gün; haftada 2 iken pazartesi ve perşembe, haftada 1 iken perşembe (hafta hedefi tutana kadar)
+function orucGunu(k) {
+  if (ORUCSUZ.includes(k)) return false;
+  if (ramazanMi(k)) return true;
+  const g = coz(k).getDay(); if (g !== 1 && g !== 4) return false;
+  const h = orucHafta(haftaBasi(coz(k)));
+  return (h.tam === 2 || g === 4) && h.hedef > 0 && (h.yap < h.hedef || !!S.ibadet.oruc[k]);
 }
 // Koşulu sağlayan art arda gün sayısı (bugün henüz olmadıysa dünden sayar)
 function ardisik(kosul) {
@@ -45,15 +59,16 @@ const gunAdi = k => GUN_UZUN[coz(k).getDay()];
 const orucAdi = k => ramazanMi(k) ? `${sezonBilgi(coz(k)).ayGun}. gün orucu` : `${gunAdi(k)} orucu`;
 
 function orucHucre(k) {
-  const bk = anah(bugun()), s = orucSonuc(k), ilk = orucIlk(), d = coz(k);
-  const kacti = !s && k < bk && ilk && k > ilk;
-  return `<button class="${s} ${kacti ? 'kacti' : ''} ${k === bk ? 'bg' : ''}" data-is="oruc-ac" data-k="${k}" ${k > bk ? 'disabled' : ''} aria-label="${uzunTarih(d)}">
-    <small>${GUNLER[(d.getDay() + 6) % 7]}</small><b>${s === 'd' ? '✓' : s === 'mz' ? '–' : d.getDate()}</b><small>${kisaTarih(d)}</small></button>`;
+  const bk = anah(bugun()), s = orucSonuc(k), d = coz(k);
+  return `<button class="${s} ${k === bk ? 'bg' : ''}" data-is="oruc-ac" data-k="${k}" ${k > bk || ORUCSUZ.includes(k) ? 'disabled' : ''} aria-label="${uzunTarih(d)}${s === 'd' ? ', oruçlu' : ''}">${s === 'd' ? '✓' : s === 'mz' ? '–' : d.getDate()}</button>`;
 }
-function orucGunleri(sb) {
-  const bas = sb.icinde ? coz(sb.s.recep) : gunEkle(bugun(), -28), bit = sb.icinde ? gunEkle(coz(sb.s.ramazan), -1) : gunEkle(bugun(), 14), l = [];
-  for (let d = bas; d <= bit; d = gunEkle(d, 1)) if (orucGunu(anah(d)) && !ramazanMi(anah(d))) l.push(anah(d));
-  return l;
+// Son dört hafta: günler ve haftanın hedefi
+function orucTablosu() {
+  const hb = haftaBasi(bugun()), bk = anah(bugun());
+  return `<div class="oruclar"><div class="ob">${GUNLER.map(g => `<span>${g}</span>`).join('')}<span></span></div>${[3, 2, 1, 0].map(w => {
+    const bas = gunEkle(hb, -7 * w), h = orucHafta(bas), ok2 = h.yap >= h.hedef;
+    return `<div>${Array.from({ length: 7 }, (_, i) => orucHucre(anah(gunEkle(bas, i)))).join('')}<b class="${ok2 && h.yap ? 'tm' : ''}">${h.yap}/${Math.max(h.hedef, h.yap && !h.hedef ? h.yap : h.hedef)}</b></div>`;
+  }).join('')}</div>`;
 }
 function orucAc(k) {
   const v = S.ibadet.oruc[k], mz = S.ibadet.mazeret[k];
@@ -73,12 +88,11 @@ function orucYaz(k, v) {
 const ramListe = gun => gun > 20 ? [...RAM_LISTE, RAM_GECE] : RAM_LISTE;
 const ramTamam = (k, id) => id === 'oruc' ? !!S.ibadet.oruc[k] : id === 'namaz' ? namazSay(k) === 5 : !!(S.ibadet.gunluk[k] || {})[id];
 function ramYuzde(k) { const l = ramListe(sezonBilgi(coz(k)).ayGun); return Math.round(l.filter(([id]) => ramTamam(k, id)).length / l.length * 100); }
-function ramListeKarti(k, s, onizle) {
+function ramListeKarti(k, s) {
   const gun = gunFarki(coz(s.ramazan), coz(k)) + 1, top = gunFarki(coz(s.ramazan), coz(s.bayram)), l = ramListe(gun);
   const cuz = gun === top && top < 30 ? `${top}. ve 30. cüzleri okudum` : `${gun}. cüzü okudum`;
-  return `<div class="ib-kart ${onizle ? 'onizle' : ''}" data-ad="${onizle ? 'onizle' : 'liste'}" ${onizle ? '' : 'data-acik'}><div class="ib-bas"><b>${onizle ? "Ramazan'da her gün" : k === anah(bugun()) ? 'Bugünün listesi' : `${gun} Ramazan`}</b><span>${onizle ? `${kisaTarih(coz(s.ramazan))} günü açılır` : `%${ramYuzde(k)}`}</span></div>
-    ${l.map(([id, e, ad]) => `<button class="ram-sat ${!onizle && ramTamam(k, id) ? 'd' : ''}" data-is="ram-tik" data-k="${k}" data-v="${id}" ${onizle ? 'disabled' : ''}><i>✓</i><span>${e} ${id === 'cuz' ? cuz : ad}</span>${id === 'namaz' && !onizle ? `<small>${namazSay(k)}/5</small>` : ''}</button>`).join('')}
-    ${onizle ? `<p class="not">Her gün bir cüzle bayrama hatim biter. Son 10 günde listeye gece namazı da eklenir.</p>` : ''}</div>`;
+  return `<div class="ib-kart" data-ad="liste" data-acik><div class="ib-bas"><b>${k === anah(bugun()) ? 'Bugünün listesi' : `${gun} Ramazan`}</b><span>%${ramYuzde(k)}</span></div>
+    ${l.map(([id, e, ad]) => `<button class="ram-sat ${ramTamam(k, id) ? 'd' : ''}" data-is="ram-tik" data-k="${k}" data-v="${id}"><i>✓</i><span>${e} ${id === 'cuz' ? cuz : ad}</span>${id === 'namaz' ? `<small>${namazSay(k)}/5</small>` : ''}</button>`).join('')}</div>`;
 }
 function ramHarita(s) {
   const bk = anah(bugun()), n = gunFarki(coz(s.ramazan), coz(s.bayram)), sec = U.ramGun || bk;
@@ -102,16 +116,16 @@ function ramazanBolumu() {
     return h + ramHarita(s) + zikirKarti(bk) + orucHatirlatKarti(sb);
   }
   // Oruç zinciri
-  const l = orucGunleri(sb), bugunOruc = orucGunu(bk), snr = sonrakiOruc(), so = orucSonuc(bk);
-  h += `<div class="ib-kart"><div class="ib-bas"><b>🔥 Oruç zinciri</b><span>en uzun ${orucEnUzun()} · toplam ${orucSay('0', '9999')}</span></div>`;
+  const hf = orucHafta(haftaBasi(bg)), bugunOruc = orucGunu(bk), snr = sonrakiOruc(), so = orucSonuc(bk);
+  h += `<div class="ib-kart"><div class="ib-bas"><b>🔥 Oruç zinciri</b><span>bu hafta ${hf.yap}/${hf.hedef}</span></div>
+    <p class="oruc-kural">${sb.icinde ? "Ramazan'a kadar <b>haftada 2</b>, Ramazan'da <b>her gün</b>, sonra <b>haftada 1</b>." : '<b>Haftada 1</b> oruç. Üç aylar gelince kendiliğinden haftada 2 olur.'}</p>`;
   if (bugunOruc) h += `<button class="btn ${so === 'd' ? '' : 'ana'} tam" data-is="oruc-ac" data-k="${bk}">${so === 'd' ? '✓ Bugün oruçlusun' : so === 'mz' ? 'Bugün mazeretlisin' : `Bugün ${orucAdi(bk).toLocaleLowerCase('tr')} · işaretle`}</button>`;
-  else if (snr) h += `<p class="siradaki">Sıradaki: <b>${orucAdi(snr)}</b>, ${gunFarki(bg, coz(snr)) === 1 ? 'yarın' : gunFarki(bg, coz(snr)) + ' gün sonra'} (${kisaTarih(coz(snr))})</p>`;
-  h += `<div class="oruclar">${l.map(orucHucre).join('')}</div>
-    <p class="not">${sb.icinde ? "Ramazan'a kadar her pazartesi ve perşembe. Ramazan başlayınca zincir her gün oruçla sürer." : 'Her pazartesi ve perşembe.'} Tuttuğun geçmiş günlere dokunup işaretleyebilirsin.</p></div>`;
+  else if (hf.yap >= hf.hedef && hf.yap) h += `<p class="siradaki">✓ Bu haftanın orucu tamam.</p>`;
+  else if (snr) h += `<p class="siradaki">Önerilen gün: <b>${orucAdi(snr)}</b>, ${gunFarki(bg, coz(snr)) === 1 ? 'yarın' : gunFarki(bg, coz(snr)) + ' gün sonra'} (${kisaTarih(coz(snr))})</p>`;
+  h += orucTablosu() + `<p class="not">Hangi gün tuttuğun fark etmez, hafta içinde sayı tamamlansın yeter. En uzun ${orucEnUzun()}, toplam ${orucSay('0', '9999')} oruç. Geçmiş günlere dokunup işaretleyebilirsin.</p></div>`;
   h += `<div class="ib-kart"><div class="ib-bas"><b>🕌 Namaz takibi</b><span>bugün ${namazSay(bk)}/5 vakit</span></div>${vakitDugmeleri(bk)}
     <div class="yedi">${Array.from({ length: 7 }, (_, i) => { const k = anah(gunEkle(bg, i - 6)), n = namazSay(k); return `<div><i style="--o:${n * 20}">${n}</i><small>${GUNLER[(coz(k).getDay() + 6) % 7]}</small></div>`; }).join('')}</div></div>`;
   h += zikirKarti(bk) + orucHatirlatKarti(sb);
-  if (s) h += ramListeKarti(s.ramazan, s, true);
   return h;
 }
 
@@ -139,14 +153,14 @@ function orucHatirlatKarti(sb) {
     <button class="ayar-sat" style="width:100%;text-align:left" data-is="oruc-hat"><span>Akşamdan hatırlat<small>${S.ayar.bildirim ? 'Bildirim açık' : "Bildirimler kapalı, Ayarlar'dan aç"}</small></span><i class="anahtar ${acik ? 'acik' : ''}"></i></button>
     <label class="ayar-sat"><span>Saat</span><input type="time" id="orSaat" value="${S.ibadet.orucSaat}"></label>
     <button class="btn ince" data-is="oruc-ics">📅 Telefon takvimime ekle</button>
-    <p class="not">Uygulama kapalıyken bile haber verir${sb.icinde ? "; Ramazan'a kadar her pazar ve çarşamba akşamı" : ', her pazar ve çarşamba akşamı'}.</p></div>`;
+    <p class="not">Uygulama kapalıyken bile haber verir${sb.icinde ? "; Ramazan'a kadar her pazar ve çarşamba akşamı" : ', her çarşamba akşamı'}.</p></div>`;
 }
 function orucTakvim() {
   const sb = sezonBilgi(bugun()), son = sb.icinde ? gunEkle(coz(sb.s.ramazan), -2) : gunEkle(bugun(), 120);
-  let d = bugun(); while (![0, 3].includes(d.getDay())) d = gunEkle(d, 1);
+  let d = bugun(); while (!(sb.icinde ? [0, 3] : [3]).includes(d.getDay())) d = gunEkle(d, 1);
   const c = x => anah(x).replace(/-/g, ''), t = S.ibadet.orucSaat.replace(':', '') + '00', now = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
   const sat = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Gelisim//TR', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT', 'UID:oruc-hatirlatma@gelisim', `DTSTAMP:${now}`,
-    `DTSTART:${c(d)}T${t}`, 'DURATION:PT15M', `RRULE:FREQ=WEEKLY;BYDAY=SU,WE;UNTIL=${c(son)}T235959`, 'SUMMARY:🌙 Yarın oruç var', 'DESCRIPTION:Pazartesi-perşembe orucu. Niyet et\\, sahura kalk.',
+    `DTSTART:${c(d)}T${t}`, 'DURATION:PT15M', `RRULE:FREQ=WEEKLY;BYDAY=${sb.icinde ? 'SU,WE' : 'WE'};UNTIL=${c(son)}T235959`, 'SUMMARY:🌙 Yarın oruç var', 'DESCRIPTION:Bu haftanın orucu. Niyet et\\, sahura kalk.',
     'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Yarın oruç var', 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'];
   indir(new File([sat.join('\r\n')], 'oruc-hatirlatma.ics', { type: 'text/calendar' }));
   tost('Dosyayı aç, takvime ekle');

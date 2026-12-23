@@ -50,6 +50,11 @@ function sezonBilgi(d) {
 }
 const mubarekGun = k => MUBAREK.find(m => m[0] === k);
 
+// Zikir hedefi: Şaban'da biraz, Ramazan'da bir tık daha artar, sonra eski haline döner
+const zikirKat = k => { const sb = sezonBilgi(coz(k)); return sb.ay === 'ramazan' ? 2 : sb.ay === 'saban' ? 1.5 : 1; };
+const zHedef = (z, k) => { const n = zikirKat(k); return z.hedef === 33 ? 33 * (2 * n - 1) : Math.round(z.hedef * n); };      // 33'lük tesbihler: 33, 66, 99
+const zikirNotu = k => { const n = zikirKat(k); return n === 1 ? '' : `<p class="not">${n === 2 ? "Ramazan" : "Şaban"} için hedefler artırıldı. Ramazan'dan sonra kendiliğinden normale döner.</p>`; };
+
 // ---------- Alışkanlık bağları: h.bag = namaz | kuran | zikir | kaza | ezber ----------
 const bagli = t => aktifler().find(h => h.bag === t);
 const namazSay = k => Object.keys(S.ibadet.namaz[k] || {}).length;
@@ -197,9 +202,9 @@ function zikirKarti(k) {
   const zg = S.ibadet.zikir[k] || {};
   return `<div class="ib-kart"><div class="ib-bas"><b>📿 Zikir</b><span>${sayi(zikirSay(k))} toplam</span></div><div class="zikirler">${zikirler().map(z => {
     const n = zg[z.id] || 0;
-    return `<button class="zikir ${n >= z.hedef ? 'd' : ''}" data-is="zikir-ac" data-v="${z.id}"><span>${kac(z.ad)}</span><b>${sayi(n)}<small>/${sayi(z.hedef)}</small></b>
-      <em style="width:${Math.min(100, n / z.hedef * 100)}%"></em></button>`;
-  }).join('')}<button class="zikir yeni" data-is="zikir-yeni">+ Kendi zikrini ekle</button></div></div>`;
+    return `<button class="zikir ${n >= zHedef(z, k) ? 'd' : ''}" data-is="zikir-ac" data-v="${z.id}"><span>${kac(z.ad)}</span><b>${sayi(n)}<small>/${sayi(zHedef(z, k))}</small></b>
+      <em style="width:${Math.min(100, n / zHedef(z, k) * 100)}%"></em></button>`;
+  }).join('')}<button class="zikir yeni" data-is="zikir-yeni">+ Kendi zikrini ekle</button></div>${zikirNotu(k)}</div>`;
 }
 // Dönem bitmeden hatim için günde kaç sayfa gerekir
 function hatimHiz(p, sb) {
@@ -321,9 +326,9 @@ function zikirAc(id) {
 const zikirSayisi = () => (S.ibadet.zikir[zikirAcik.k] || {})[zikirAcik.z.id] || 0;
 const halkaTur = () => Math.min(100, zikirAcik.z.hedef);        // halkanın bir turu kaç zikir
 function zikirGoster(n = zikirSayisi()) {
-  const { z } = zikirAcik, tur = halkaTur(), h = $('#zHalka'), kalan = n % tur;
+  const { z, k } = zikirAcik, tur = halkaTur(), h = $('#zHalka'), kalan = n % tur;
   $('#zSay').textContent = sayi(n);
-  $('#zHedef').textContent = n >= z.hedef ? '✓ hedef tamam' : `hedef ${sayi(z.hedef)}`;
+  $('#zHedef').textContent = n >= zHedef(z, k) ? '✓ hedef tamam' : `hedef ${sayi(zHedef(z, k))}`;
   h.style.setProperty('--p', n && !kalan ? 100 : kalan / tur * 100);
   h.style.setProperty('--a', kalan / tur * 360 + 'deg');
   h.setAttribute('aria-valuenow', n);
@@ -338,7 +343,7 @@ function zikirYaz(n) {
 function zikirDegis(fark) {
   const n = fark === null ? 0 : Math.max(0, zikirSayisi() + fark);
   zikirYaz(n);
-  if (navigator.vibrate) navigator.vibrate(fark > 0 && n % zikirAcik.z.hedef === 0 ? [80, 60, 160] : 12);
+  if (navigator.vibrate) navigator.vibrate(fark > 0 && n % zHedef(zikirAcik.z, zikirAcik.k) === 0 ? [80, 60, 160] : 12);
 }
 // Halkayı parmakla çevirme: sağa artar, sola azalır; bırakınca kaydedilir
 function halkaKur(h) {
@@ -386,7 +391,7 @@ const PROGRAM = [
   { t: 'gece', ad: 'Gece namazı', emoji: '🌙', renk: '#2f54eb', haftada: [1, 2, 4] },
   { t: 'iyilik', ad: 'Sadaka / bir iyilik', emoji: '🤲', renk: '#ffc53d', haftada: [1, 2, 4] },
 ];
-const progYazi = (p, d) => p.t === 'ezber' ? `günde ${HIZLAR[d][1]}, Ramazan'da ${HIZLAR[d + 1][1]}` : p.haftada ? `haftada ${p.haftada[d]} gün` : `günde ${sayi(p.h[d])} ${p.birim}${p.ram ? `, Ramazan'da ${p.ram[d]}` : ''}`;
+const progYazi = (p, d) => p.t === 'ezber' ? `günde ${HIZLAR[d][1]}, Ramazan'da ${HIZLAR[d + 1][1]}` : p.haftada ? `haftada ${p.haftada[d]} gün` : `günde ${sayi(p.h[d])} ${p.birim}${p.ram ? `, Ramazan'da ${p.ram[d]}` : p.t === 'zikir' ? `, Şaban'da ${sayi(p.h[d] * 1.5)}, Ramazan'da ${sayi(p.h[d] * 2)}` : ''}`;
 let prog = null;
 function progAc() {
   const v = PROGRAM.filter(p => bagli(p.t)).map(p => p.t);
@@ -466,8 +471,8 @@ function kazaKaydet() {
 
 // ---------- Gelişim ----------
 function gelisimSayfasi() {
-  const s = segment('ggor', [['ozet', 'Özet'], ['hedef', 'Hedefler'], ['istatistik', 'İstatistik']], U.gGor);
-  return s + (U.gGor === 'istatistik' ? `<div style="height:14px"></div>` + istatistikSayfasi() : U.gGor === 'hedef' ? hedefBolumu() : gelisimOzet());
+  const s = segment('ggor', [['ozet', 'Özet'], ['hedef', 'Görevler'], ['istatistik', 'İstatistik']], U.gGor);
+  return s + (U.gGor === 'istatistik' ? `<div style="height:14px"></div>` + istatistikSayfasi() : U.gGor === 'hedef' ? gorevBolumu() : gelisimOzet());
 }
 const ilkGunu = h => [h.olusturma, ilkKayit(h)].filter(Boolean).sort()[0] || anah(bugun());
 const oranGun = (h, k) => Math.min(1, deger(h, k) / hedefGun(h, k));
@@ -488,16 +493,16 @@ function haftaPuan(bas) {
   return l.length ? Math.round(l.reduce((a, x) => a + x, 0) / l.length * 100) : null;
 }
 function gelisimOzet() {
-  if (!aktifler().length) return `<div class="bos"><div class="buyuk">📈</div>Gelişimini görmek için önce bir alışkanlık ekle.</div>`;
+  if (!aktifler().length) return oneriVideosu() + `<div class="bos"><div class="buyuk">📈</div>Gelişimini görmek için önce bir alışkanlık ekle.</div>`;
   const hb = haftaBasi(bugun()), haftalar = Array.from({ length: 8 }, (_, i) => gunEkle(hb, -7 * (7 - i)));
   const puan = haftalar.map(haftaPuan), bu = puan[7], gecen = puan[6], fark = bu !== null && gecen !== null ? bu - gecen : null;
   const yorum = bu === null ? 'İlk işaretlemenle birlikte puanın oluşur.'
     : fark === null ? 'Gelecek hafta bu puanla karşılaştıracağız.'
     : fark > 0 ? `Geçen haftadan ${fark} puan iyisin.` : fark < 0 ? `Geçen haftadan ${-fark} puan geridesin, hafta bitmedi.` : 'Geçen haftayla aynı çizgidesin.';
   let h = `<div class="puan-kart"><div class="puan" style="--p:${bu || 0}"><b>${bu ?? '–'}</b></div>
-    <div><div class="e">Bu haftanın puanı</div><p>${yorum}</p></div></div>`;
-  h += `<div class="ib-kart"><div class="ib-bas"><b>Son 8 hafta</b><span>100 üzerinden</span></div><div class="sutunlar">${puan.map((p, i) =>
-    `<div><small>${p ?? ''}</small><i class="${i === 7 ? 'bu' : ''}" style="height:${Math.max(2, (p || 0) * .7)}px"></i><span>${haftalar[i].getDate()}/${haftalar[i].getMonth() + 1}</span></div>`).join('')}</div></div>`;
+    <div><div class="e">Bu haftanın puanı</div><p>${yorum}</p></div></div>` + oneriVideosu();
+  h += `<div class="ib-kart"><div class="ib-bas"><b>Son 8 hafta</b>${grafikDugme()}</div>${cizgiMi() ? cizgiGrafik(puan.map((p, i) => ({ ad: `${haftalar[i].getDate()}/${haftalar[i].getMonth() + 1}`, t: p })), 'var(--vurgu)') : `<div class="sutunlar">${puan.map((p, i) =>
+    `<div><small>${p ?? ''}</small><i class="${i === 7 ? 'bu' : ''}" style="height:${Math.max(2, (p || 0) * .7)}px"></i><span>${haftalar[i].getDate()}/${haftalar[i].getMonth() + 1}</span></div>`).join('')}</div>`}</div>`;
   // Alışkanlık bazında değişim
   h += `<div class="ib-kart"><div class="ib-bas"><b>Neyde ilerliyorsun?</b><span>geçen haftaya göre</span></div>${aktifler().map(x => {
     const a = haftaOran(x, hb), b = haftaOran(x, haftalar[6]), f = a !== null && b !== null ? Math.round((a - b) * 100) : null;
@@ -533,20 +538,11 @@ function muhasebeAc(k) {
     ${MUH.map(([a, soru]) => `<div class="alan"><label>${soru}</label><textarea class="metin" data-muh="${a}" rows="2" maxlength="400">${kac(m[a] || '')}</textarea></div>`).join('')}
     <div class="butonlar"><button class="btn" data-is="kapat">Vazgeç</button><button class="btn ana" data-is="muh-kaydet" data-k="${k}">Kaydet</button></div>`);
 }
-function hedefBolumu() {
-  const l = S.hedefler.slice().sort((a, b) => !!a.tamam - !!b.tamam || (a.bitis || '9').localeCompare(b.bitis || '9')), bg = bugun();
-  let h = l.length ? `<div class="grup" style="margin-top:12px">${l.map(x => {
-    const n = x.bitis ? gunFarki(bg, coz(x.bitis)) : null;
-    return `<div class="oge ${x.tamam ? 'bitti' : ''}"><button class="tik kucuk ${x.tamam ? 'd' : ''}" style="--c:var(--iyi)" data-is="hedef-tik" data-v="${x.id}" aria-label="Tamamlandı">✓</button>
-      <div class="m" data-is="hedef-ac" data-v="${x.id}">${kac(x.metin)}<small>${x.tamam ? kisaTarih(coz(x.tamam)) + ' tarihinde tamamlandı' : x.bitis ? `${kisaTarih(coz(x.bitis))} · ${n > 0 ? n + ' gün kaldı' : n === 0 ? 'bugün son gün' : 'süresi geçti'}` : 'Süresiz'}</small></div></div>`;
-  }).join('')}</div>` : `<div class="bos"><div class="buyuk">🎯</div>Ulaşmak istediğin şeyleri yaz: "Ramazan'a kadar bir hatim", "3 kitap bitirmek" gibi.</div>`;
-  return h + `<button class="btn ana" style="width:100%;margin-top:12px" data-is="hedef-ac">Hedef ekle</button>`;
-}
 function hedefAc(id) {
-  const x = S.hedefler.find(y => y.id === id), sb = sezonBilgi(bugun());
-  sayfacikAc(`<h3>🎯 ${x ? 'Hedefi düzenle' : 'Yeni hedef'}</h3>
-    <div class="alan"><label>Hedefin</label><input type="text" id="hdMetin" maxlength="100" value="${kac(x ? x.metin : '')}" placeholder="Örn. Ramazan'a kadar bir hatim"></div>
-    <div class="alan"><label>Ne zamana kadar? (isteğe bağlı)</label><input type="date" class="tarih-gir" id="hdBitis" value="${x ? x.bitis || '' : sb.icinde ? anah(gunEkle(coz(sb.s.bayram), -1)) : ''}"></div>
+  const x = S.hedefler.find(y => y.id === id);
+  sayfacikAc(`<h3>📝 ${x ? 'Görevi düzenle' : 'Yeni görev'}</h3>
+    <div class="alan"><label>Görevin</label><input type="text" id="hdMetin" maxlength="100" value="${kac(x ? x.metin : '')}" placeholder="Örn. Ramazan'a kadar bir hatim"></div>
+    <div class="alan"><label>Ne zamana kadar? (isteğe bağlı)</label><input type="date" class="tarih-gir" id="hdBitis" value="${x ? x.bitis || '' : ''}"></div>
     <div class="butonlar">${x ? `<button class="btn sil" data-is="hedef-sil" data-v="${x.id}">Sil</button>` : ''}<button class="btn" data-is="kapat">Vazgeç</button>
       <button class="btn ana" data-is="hedef-kaydet" data-v="${x ? x.id : ''}">Kaydet</button></div>`);
 }
@@ -619,15 +615,15 @@ function ibadetTikla(is, el) {
     case 'hedef-ac': hedefAc(v); return false;
     case 'hedef-kaydet': {
       const metin = $('#hdMetin').value.trim();
-      if (!metin) { tost('Hedefini yaz'); return false; }
+      if (!metin) { tost('Görevini yaz'); return false; }
       let x = S.hedefler.find(y => y.id === v);
       if (!x) S.hedefler.push(x = { id: yeniId('d') });
       x.metin = metin; x.bitis = $('#hdBitis').value || '';
       kaydet(); sayfacikKapat(); return true;
     }
-    case 'hedef-tik': { const x = S.hedefler.find(y => y.id === v); x.tamam = x.tamam ? null : bk; if (x.tamam) tost('🎯 Hedefe ulaştın!'); kaydet(); titret(); return true; }
+    case 'hedef-tik': { const x = S.hedefler.find(y => y.id === v); x.tamam = x.tamam ? null : bk; if (x.tamam) tost('✅ Görev tamam, Allah kabul etsin'); kaydet(); titret(); return true; }
     case 'hedef-sil':
-      if (!confirm('Bu hedef silinsin mi?')) return false;
+      if (!confirm('Bu görev silinsin mi?')) return false;
       S.hedefler = S.hedefler.filter(y => y.id !== v); kaydet(); sayfacikKapat(); return true;
   }
   return undefined;

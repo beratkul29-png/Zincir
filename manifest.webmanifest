@@ -1,5 +1,5 @@
 {
-  "name": "Gelişim — Alışkanlık Takibi",
+  "name": "Gelişim",
   "short_name": "Gelişim",
   "description": "Üç aylar ve sonrası için ibadet takibi, alışkanlık zinciri, günlük/haftalık/aylık/yıllık toplamlar ve hatırlatıcı.",
   "lang": "tr",
@@ -10,8 +10,7 @@
   "background_color": "#14161c",
   "theme_color": "#14161c",
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "icons/gelisim-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/gelisim-maske-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

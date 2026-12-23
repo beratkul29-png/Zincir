@@ -1,0 +1,13 @@
+<!doctype html><meta charset="utf-8">
+<!-- Gelişim simgesi: yükselen basamaklar ve filiz. ?tur=any|maske|rozet (simge_uret.sh ile PNG olur) -->
+<style>html,body{margin:0;background:transparent;overflow:hidden}svg{display:block;width:512px;height:512px}</style>
+<svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg"><defs>
+<linearGradient id="z" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#262b3a"/><stop offset="1" stop-color="#14161c"/></linearGradient>
+<linearGradient id="t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc53d"/><stop offset="1" stop-color="#ff7a45"/></linearGradient>
+<linearGradient id="y" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a8e063"/><stop offset="1" stop-color="#52c41a"/></linearGradient></defs>
+<rect id="fon" width="512" height="512" rx="113" fill="url(#z)"/>
+<g id="sekil"><rect x="102" y="328" width="84" height="98" rx="24" fill="url(#t)" opacity=".62"/><rect x="214" y="274" width="84" height="152" rx="24" fill="url(#t)" opacity=".82"/><rect x="326" y="220" width="84" height="206" rx="24" fill="url(#t)"/>
+<path d="M368 224V160" stroke="#73d13d" stroke-width="16" stroke-linecap="round" fill="none"/><path d="M368 178C300 182 268 146 264 94C326 92 366 122 368 178Z" fill="url(#y)"/><path d="M368 162C368 118 394 92 442 90C444 136 418 164 368 162Z" fill="#8fdb4d"/></g></svg>
+<script>const t=new URLSearchParams(location.search).get('tur'),f=document.getElementById('fon'),s=document.getElementById('sekil');
+if(t==='maske'){f.setAttribute('rx',0);s.setAttribute('transform','translate(256 256) scale(.74) translate(-262 -258)')}
+if(t==='rozet'){f.remove();s.querySelectorAll('*').forEach(e=>{e.removeAttribute('opacity');e.setAttribute(e.getAttribute('stroke')?'stroke':'fill','#fff')})}</script>

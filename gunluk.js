@@ -1,0 +1,160 @@
+'use strict';
+/* Günün ayeti ve hadisi, öneri videosu, onaylı görevler, sekmeler arası kaydırma, hatırlatma kurulumu.
+   app.js'ten ÖNCE yüklenir (yalnızca tanım). Veriler veri.js'te. */
+
+const SURE_ADLARI = ['Fâtiha', 'Bakara', 'Âl-i İmrân', 'Nisâ', 'Mâide', "En'âm", "A'râf", 'Enfâl', 'Tevbe', 'Yûnus', 'Hûd', 'Yûsuf', "Ra'd", 'İbrâhîm', 'Hicr', 'Nahl', 'İsrâ', 'Kehf', 'Meryem', 'Tâhâ',
+  'Enbiyâ', 'Hac', "Mü'minûn", 'Nûr', 'Furkân', 'Şuarâ', 'Neml', 'Kasas', 'Ankebût', 'Rûm', 'Lokmân', 'Secde', 'Ahzâb', "Sebe'", 'Fâtır', 'Yâsîn', 'Sâffât', 'Sâd', 'Zümer', "Mü'min",
+  'Fussilet', 'Şûrâ', 'Zuhruf', 'Duhân', 'Câsiye', 'Ahkâf', 'Muhammed', 'Fetih', 'Hucurât', 'Kâf', 'Zâriyât', 'Tûr', 'Necm', 'Kamer', 'Rahmân', 'Vâkıa', 'Hadîd', 'Mücâdele', 'Haşr', 'Mümtehine',
+  'Saf', 'Cuma', 'Münâfikûn', 'Tegābün', 'Talâk', 'Tahrîm', 'Mülk', 'Kalem', 'Hâkka', 'Meâric', 'Nûh', 'Cin', 'Müzzemmil', 'Müddessir', 'Kıyâme', 'İnsân', 'Mürselât', "Nebe'", 'Nâziât', 'Abese',
+  'Tekvîr', 'İnfitâr', 'Mutaffifîn', 'İnşikāk', 'Bürûc', 'Târık', "A'lâ", 'Gāşiye', 'Fecr', 'Beled', 'Şems', 'Leyl', 'Duhâ', 'İnşirâh', 'Tîn', 'Alak', 'Kadir', 'Beyyine', 'Zilzâl', 'Âdiyât',
+  'Kāria', 'Tekâsür', 'Asr', 'Hümeze', 'Fîl', 'Kureyş', 'Mâûn', 'Kevser', 'Kâfirûn', 'Nasr', 'Tebbet', 'İhlâs', 'Felak', 'Nâs'];
+
+// ---------- Günün ayeti ve hadisi: her gün değişir, liste bitmeden tekrar etmez ----------
+const gunSira = (d, n, adim) => (Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5) * adim) % n;
+const gununAyeti = (d = bugun()) => AYETLER[gunSira(d, AYETLER.length, 73)];
+const gununHadisi = (d = bugun()) => HADISLER[gunSira(d, HADISLER.length, 29)];
+function gununIcerigi() {
+  const [ref, ayet] = gununAyeti(), [s, a] = ref.split(':'), [, hadis, kaynak] = gununHadisi();
+  return `<div class="gun-ic"><div class="gi"><small>Günün ayeti</small><p>${kac(ayet)}</p><em>${SURE_ADLARI[s - 1]} sûresi, ${a}. âyet · Elmalılı meali</em></div>
+    <div class="gi"><small>Günün hadisi</small><p>${kac(hadis)}</p><em>${kac(kaynak)} · HadeethEnc.com</em></div></div>`;
+}
+
+// ---------- Öneri videosu (Gelişim sekmesi) ----------
+function oneriVideosu() {
+  const kalan = izleKalan(), v = kalan[0], hb = haftaBasi(bugun()), pay = izleGunleri(hb).length, yap = haftaIzlenen(hb);
+  if (!v) return `<div class="ib-kart oneri"><div class="ib-bas"><b>🎬 Haftanın öneri videosu</b></div><p class="not" style="margin:0 0 12px">${S.izle.liste.length ? 'Listedeki bütün videoları izledin.' : 'Listende henüz video yok. Bağlantı ekle, her hafta sıradaki burada çıksın.'}</p>
+    <button class="btn ince" style="margin:0" data-is="iz-yeni">+ Video bağlantısı ekle</button></div>`;
+  return `<div class="ib-kart oneri"><div class="ib-bas"><b>🎬 ${yap >= pay ? 'Bu hafta tamam, sıradaki' : 'Haftanın öneri videosu'}</b><span>${yap} / ${pay} izlendi</span></div>
+    <div class="izle-ad">${kac(v.ad)}</div><div class="butonlar"><button class="btn" data-is="iz-tik" data-v="${v.id}">İzledim</button>${izleBag(v, '▶ İzle')}</div></div>`;
+}
+
+// ---------- Görevler: uygulama önerir, yalnız onaylananlar yapılacaklara girer ----------
+// [id, görev, kaç gün, dönem]
+const GOREVLER = [
+  ['kehf', "Cuma günü Kehf sûresini oku", 7], ['anne', 'Anneni, babanı ya da bir büyüğünü ara', 2], ['sadaka', 'Küçük de olsa bir sadaka ver', 3], ['yasin', 'Yâsîn sûresini oku', 3],
+  ['teheccud', 'Bir gece teheccüde kalk', 7], ['kaza1', 'Bir günlük kaza namazı kıl', 3], ['cemaat', 'Bir vakti camide cemaatle kıl', 3], ['tefsir', 'Ezberindeki bir sûrenin mealini oku', 3],
+  ['riyaz', "Riyâzü's-Sâlihîn'den bir bölüm oku", 3], ['dargin', 'Arası açık olduğun birine ilk selamı sen ver', 7], ['ziyaret', 'Bir akrabanı ya da hastayı ziyaret et', 7], ['istigfar', 'Bir günde 1000 istiğfar çek', 3],
+  ['salavat', 'Bir günde 500 salavat getir', 3], ['ekran', 'Bir akşamı telefonsuz geçir', 3], ['kitap', 'Tek oturuşta 20 sayfa kitap oku', 3], ['yuruyus', '30 dakika yürü', 2], ['mulk', 'Bir hafta her gece Mülk sûresini oku', 7],
+  ['duha', 'Üç gün kuşluk namazı kıl', 7], ['tesbih', 'Her namazdan sonra tesbihatı bir gün eksiksiz yap', 2], ['yetim', 'Bir çocuğu ya da yetimi sevindir', 7], ['erken', 'Üç gün sabah namazından sonra uyuma', 7], ['duzen', 'Odanı ve masanı topla', 2],
+  ['berat', 'Kaza orucu borcun varsa birini tut', 7, 'recep'], ['tevbe', 'Bir gece iki rekât tevbe namazı kıl', 3, 'recep'], ['cuz-s', 'Üç günde bir cüz oku', 3, 'saban'], ['saban-o', 'Şaban ayında fazladan bir oruç tut', 7, 'saban'],
+  ['ram-plan', "Ramazan için günlük Kur'an planını yaz", 7, 'saban'], ['iftar', 'Birine iftar ettir', 7, 'ramazan'], ['mukabele', 'Bir mukabeleye katıl', 3, 'ramazan'], ['fitre', 'Fitreni ver', 10, 'ramazan'], ['sevval', 'Şevval orucundan birini tut', 14, 'sonra'],
+];
+function gorevOnerileri() {
+  const bg = bugun(), sb = sezonBilgi(bg), donem = sb.icinde ? sb.ay : 'sonra', b30 = anah(gunEkle(bg, -30));
+  const acik = new Set(S.hedefler.filter(x => x.oneri && !x.tamam).map(x => x.oneri));
+  const uygun = GOREVLER.filter(([id, , , d]) => (!d || d === donem) && !acik.has(id) && !(S.gorevGec[id] > b30));
+  // Sıra her gün değişir, döneme özel görevler öne gelir
+  const n = uygun.length, bas = n ? gunSira(bg, n, 5) : 0;
+  const sira = [...uygun.slice(bas), ...uygun.slice(0, bas)];
+  return [...sira.filter(g => g[3]).slice(0, 1), ...sira.filter(g => !g[3])].slice(0, 3);
+}
+function gorevBolumu() {
+  const bg = bugun(), acik = S.hedefler.filter(x => !x.tamam).sort((a, b) => (a.bitis || '9').localeCompare(b.bitis || '9'));
+  const biten = S.hedefler.filter(x => x.tamam).sort((a, b) => b.tamam.localeCompare(a.tamam)), oneri = gorevOnerileri();
+  const sat = x => {
+    const n = x.bitis ? gunFarki(bg, coz(x.bitis)) : null;
+    return `<div class="oge ${x.tamam ? 'bitti' : ''}"><button class="tik kucuk ${x.tamam ? 'd' : ''}" style="--c:var(--iyi)" data-is="hedef-tik" data-v="${x.id}" aria-label="Tamamlandı">✓</button>
+      <div class="m" data-is="hedef-ac" data-v="${x.id}">${kac(x.metin)}<small>${x.tamam ? kisaTarih(coz(x.tamam)) + ' tarihinde yapıldı' : x.bitis ? `${kisaTarih(coz(x.bitis))} · ${n > 0 ? n + ' gün kaldı' : n === 0 ? 'bugün son gün' : 'süresi geçti'}` : 'Süresiz'}</small></div></div>`;
+  };
+  let h = `<h2>Görevlerim${acik.length ? ' · ' + acik.length : ''}</h2>`;
+  h += acik.length ? `<div class="grup">${acik.map(sat).join('')}</div>` : `<div class="bos kucuk">Onayladığın görev yok. Aşağıdan birini onayla ya da kendin yaz.</div>`;
+  h += `<button class="btn ince" data-is="hedef-ac">+ Kendi görevimi yaz</button>`;
+  if (oneri.length) h += `<h2>Senin için öneriler</h2><div class="grup">${oneri.map(([id, ad, gun]) => `<div class="oge gorev-on"><div class="m">${kac(ad)}<small>${gun} gün içinde</small></div>
+    <button class="kucuk-btn" data-is="gorev-gec" data-v="${id}">Geç</button><button class="kucuk-btn onay" data-is="gorev-onay" data-v="${id}">Onayla</button></div>`).join('')}</div><p class="not">Onaylamadığın hiçbir görev listene girmez.</p>`;
+  if (biten.length) h += `<h2>Yapılanlar · ${biten.length}</h2><div class="grup">${biten.slice(0, 20).map(sat).join('')}</div>`;
+  return h;
+}
+function gorevSatiri() {
+  const n = S.hedefler.filter(x => !x.tamam).length;
+  return n ? `<button class="z-rozet" data-is="git-gorev">📝 Görevlerim <span>${n} görev bekliyor ›</span></button>` : '';
+}
+
+// ---------- Çizgi / sütun grafiği geçişi ----------
+const cizgiMi = () => S.ayar.grafik === 'cizgi';
+const grafikDugme = () => `<button class="graf-gec" data-is="graf-gec" aria-label="${cizgiMi() ? 'Sütun grafiğine geç' : 'Çizgi grafiğine geç'}">${cizgiMi() ? '▥ Sütun' : '📈 Çizgi'}</button>`;
+// l: [{ ad, t, renkli etiket }] · boş değerler (null) çizgiyi böler
+function cizgiGrafik(l, renk, bicim = sayi) {
+  const G = 340, Y = 150, ust = 20, alt = 20, en = Math.max(1, ...l.map(x => x.t || 0)), w = G / l.length;
+  const x = i => i * w + w / 2, y = v => ust + (1 - v / en) * (Y - ust - alt), nk = l.map((p, i) => ({ ...p, i })).filter(p => p.t !== null);
+  let yol = '', once = -2;
+  for (const p of nk) { yol += `${p.i === once + 1 ? 'L' : 'M'}${x(p.i).toFixed(1)},${y(p.t).toFixed(1)}`; once = p.i; }
+  const tepe = nk.reduce((a, p) => !a || p.t > a.t ? p : a, null), son = nk[nk.length - 1];
+  return `<svg viewBox="0 0 ${G} ${Y}" role="img" aria-label="Çizgi grafiği">${[0, .5, 1].map(o => `<line x1="0" x2="${G}" y1="${y(en * o)}" y2="${y(en * o)}" stroke="var(--cizgi)" stroke-dasharray="${o ? '3 4' : ''}"/>`).join('')}
+    <path d="${yol}" fill="none" stroke="${renk}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    ${nk.map(p => `<circle cx="${x(p.i)}" cy="${y(p.t)}" r="3.2" fill="${renk}"/>${p.t && (l.length <= 8 || p === tepe || p === son) ? `<text class="deger" x="${x(p.i)}" y="${y(p.t) - 8}" text-anchor="${p.i === 0 && l.length > 8 ? 'start' : p.i === l.length - 1 && l.length > 8 ? 'end' : 'middle'}">${bicim(Math.round(p.t))}</text>` : ''}`).join('')}
+    ${l.map((p, i) => `<text x="${x(i)}" y="${Y - 4}" text-anchor="middle">${p.ad}</text>`).join('')}</svg>`;
+}
+
+// ---------- Sekmeler arasında parmakla geçiş ----------
+const SEKMELER = ['bugun', 'ibadet', 'zincir', 'gelisim', 'kitap'];
+// Yatay kaydırmayı yakalar; yatay kayan bir şeridin üstünden başladıysa karışmaz
+function kaydirKur(alan, is) {
+  let b = null;
+  alan.addEventListener('touchstart', e => {
+    b = null; if (e.touches.length !== 1) return;
+    for (let x = e.target; x && x !== alan; x = x.parentElement) {
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(x.tagName) || (x.scrollWidth > x.clientWidth + 4 && /auto|scroll/.test(getComputedStyle(x).overflowX))) return;
+    }
+    b = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: e.timeStamp };
+  }, { passive: true });
+  alan.addEventListener('touchend', e => {
+    if (!b) return;
+    const dx = e.changedTouches[0].clientX - b.x, dy = e.changedTouches[0].clientY - b.y, hizli = e.timeStamp - b.t < 700;
+    b = null; if (hizli && Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy)) is(dx < 0 ? 1 : -1);
+  }, { passive: true });
+  alan.addEventListener('touchcancel', () => { b = null; });
+}
+function sekmeKaydir(yon) {
+  const i = SEKMELER.indexOf(U.sayfa), yeni = SEKMELER[i + yon];
+  if (i < 0 || !yeni) return;
+  U.sayfa = yeni; U.zDetay = false; window.scrollTo(0, 0); ciz();
+  const m = $('#sayfa'); m.classList.remove('gir-sag', 'gir-sol'); void m.offsetWidth; m.classList.add(yon > 0 ? 'gir-sag' : 'gir-sol');
+}
+
+// ---------- Hatırlatma kurulumu ----------
+const bildirimAcik = () => S.ayar.bildirim && 'Notification' in window && Notification.permission === 'granted';
+const hatSaatleri = () => [...new Set([...aktifler().map(hSaat), ...(aktifler().length ? [] : [S.ayar.saat]), ...(S.ibadet.orucHat === false ? [] : [S.ibadet.orucSaat])])].sort();
+const takvimde = s => (S.ayar.takvimSaat || []).includes(s);
+function hatUyari() {
+  if (!aktifler().length || (bildirimAcik() && hatSaatleri().every(takvimde))) return '';
+  if (S.ayar.hatSor && gunFarki(coz(S.ayar.hatSor), bugun()) < 7) return '';
+  return `<div class="uyari">⏰ <span><b>Hatırlatmaların tam kurulu değil.</b> Bir kez kur, telefonun kendisi çalsın.</span><button data-is="hat-kur">Kur</button></div>`;
+}
+// Adres çubuğuna alışkanlık adı yazılmaz, yalnız saat gider
+function takvimBagi(saat) {
+  let d = bugun(); if (saat <= simdiSaat()) d = gunEkle(d, 1);
+  const [s, dk] = saat.split(':').map(Number), g = anah(d).replace(/-/g, ''), t = s * 60 + dk + 10, son = t < 1440 ? g : anah(gunEkle(d, 1)).replace(/-/g, '');
+  const p = new URLSearchParams({ action: 'TEMPLATE', text: 'Gelişim: bugünü işaretle', dates: `${g}T${saat.replace(':', '')}00/${son}T${iki(Math.floor(t / 60) % 24)}${iki(t % 60)}00`, recur: 'RRULE:FREQ=DAILY' });
+  return 'https://calendar.google.com/calendar/render?' + p;
+}
+function hatKur() {
+  const izin = 'Notification' in window ? Notification.permission : 'yok', ok = bildirimAcik();
+  sayfacikAc(`<h3>⏰ Hatırlatmaları kur</h3><ol class="adimlar">
+    <li><b>${ok ? '✓ ' : ''}Uygulama bildirimi</b><span>${izin === 'denied' ? 'İzin engellenmiş. Telefonda Ayarlar › Uygulamalar › Gelişim (ya da Chrome) › Bildirimler bölümünden aç.' : izin === 'yok' ? 'Bu tarayıcı bildirim desteklemiyor.' : 'Uygulama açıkken ya da arka planda dururken haber verir.'}</span>
+      ${izin === 'denied' || izin === 'yok' ? '' : `<button class="btn" data-is="${ok ? 'hat-dene' : 'hat-izin'}">${ok ? 'Deneme bildirimi gönder' : 'Bildirimleri aç'}</button>`}</li>
+    <li><b>Telefon takvimi</b><span>Uygulama tamamen kapalıyken bile çalar. Açılan ekranda bildirimi <b>etkinlik saatinde</b> yap ve <b>Kaydet</b> de.</span>
+      ${hatSaatleri().map(s => `<a class="btn" href="${kac(takvimBagi(s))}" target="_blank" rel="noopener" data-is="hat-takvim" data-v="${s}">${takvimde(s) ? '✓ ' : ''}Her gün ${s} · Google Takvim'e ekle</a>`).join('')}
+      <button class="btn" data-is="takvim">Başka takvim kullanıyorum (dosya)</button></li></ol>
+    <p class="not">Web uygulamaları kapalıyken kendiliğinden uyanamaz, bu yüzden asıl garantili yol takvimdir.</p>
+    <div class="butonlar" style="margin-top:12px"><button class="btn ana" data-is="tamam-kapat">Tamam</button></div>`);
+}
+
+function gunlukTikla(is, el) {
+  const v = el.dataset.v;
+  switch (is) {
+    case 'gorev-onay': {
+      const [id, ad, gun] = GOREVLER.find(g => g[0] === v);
+      S.hedefler.push({ id: yeniId('d'), metin: ad, bitis: anah(gunEkle(bugun(), gun)), oneri: id }); S.gorevGec[id] = anah(bugun());
+      kaydet(); titret(); tost('📝 Görevlerine eklendi'); return true;
+    }
+    case 'gorev-gec': S.gorevGec[v] = anah(bugun()); kaydet(); return true;
+    case 'git-gorev': U.sayfa = 'gelisim'; U.gGor = 'hedef'; window.scrollTo(0, 0); return true;
+    case 'graf-gec': S.ayar.grafik = cizgiMi() ? 'sutun' : 'cizgi'; kaydet(); return true;
+    case 'hat-kur': S.ayar.hatSor = anah(bugun()); kaydet(); hatKur(); return false;
+    case 'hat-izin': bildirimDegistir().then(hatKur); return false;
+    case 'hat-dene': bildirimGoster('Gelişim 🌱', 'Deneme bildirimi: hatırlatmaların böyle gelecek.', 'deneme').then(ok => tost(ok ? 'Gönderildi, bildirim çubuğuna bak' : 'Bildirim gösterilemedi, telefon ayarlarından izni kontrol et')); return false;
+    case 'hat-takvim': S.ayar.takvimSaat = [...new Set([...(S.ayar.takvimSaat || []), v])]; kaydet(); setTimeout(hatKur, 400); return false;
+  }
+  return undefined;
+}
+function gunlukBaslat() { kaydirKur($('#sayfa'), sekmeKaydir); }

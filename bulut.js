@@ -1,5 +1,5 @@
 'use strict';
-/* Otomatik yedek: veriler kullanıcının kendi GitHub hesabındaki GİZLİ depoya yazılır.
+/* Bulut yedeği: veriler kullanıcının kendi GitHub hesabındaki GİZLİ depoya yazılır.
    app.js'ten ÖNCE yüklenir (yalnızca tanım). Anahtar yalnız bu cihazda durur: S'ye, yedek dosyasına ve SW'ye girmez. */
 
 const BLT_ANAHTAR = 'zincir.bulut', BLT_DEPO = 'gelisim-yedek', BLT_DOSYA = 'gelisim-yedek.json', BLT_API = 'https://api.github.com';
@@ -90,22 +90,22 @@ const BLT_SORUN = {
 const bltSaat = t => new Date(t).toLocaleString('tr-TR', { dateStyle: 'medium', timeStyle: 'short' });
 function bltUyari() {
   if (!bltAcik() || !B.hata || (B.hata === 'ag' && Date.now() - (B.son || 0) < 3 * 864e5)) return '';
-  return `<div class="uyari">☁️ <span><b>Otomatik yedek durdu.</b> ${BLT_SORUN[B.hata]}.</span><button data-is="blt-ac">Çöz</button></div>`;
+  return `<div class="uyari">☁️ <span><b>Bulut yedeği durdu.</b> ${BLT_SORUN[B.hata]}.</span><button data-is="blt-ac">Çöz</button></div>`;
 }
-const bltSatir = () => `<button class="oge" data-is="blt-ac"><div class="m">☁️ Otomatik yedek<small>${!bltAcik() ? 'Kapalı · GitHub hesabına kendiliğinden yedekler' : B.hata ? BLT_SORUN[B.hata] : 'Açık · son yedek ' + bltSaat(B.son)}</small></div><span class="ok">›</span></button>`;
+const bltSatir = () => `<button class="oge" data-is="blt-ac"><div class="m">☁️ Bulut yedeği<small>${!bltAcik() ? 'Kapalı · telefon kaybolursa diye, GitHub hesabına' : B.hata ? BLT_SORUN[B.hata] : 'Açık · son yedek ' + bltSaat(B.son)}</small></div><span class="ok">›</span></button>`;
 function bltAc() {
   if (!bltAcik()) return bltBaglaEkrani();
   const karar = ['cakisma', 'azaldi'].includes(B.hata);
-  sayfacikAc(`<h3>☁️ Otomatik yedek</h3>
+  sayfacikAc(`<h3>☁️ Bulut yedeği</h3>
     <p class="blt-durum">${B.hata ? '⚠️ ' + BLT_SORUN[B.hata] + '.' : '✓ Çalışıyor.'}${B.son ? `<br><small>Son yedek ${bltSaat(B.son)}</small>` : ''}</p>
     ${karar ? `<p class="not" style="margin:0 0 12px">Telefonundaki kayıtlar doğruysa "Bu telefonu yedekle", eksikse "Buluttakini yükle" de. Eski yedekler her durumda saklanır.</p>` : ''}
     <div class="dikey">
       ${['anahtar', 'izin', 'yok'].includes(B.hata) ? `<button class="btn ana" data-is="blt-yeniden">Yeniden bağla</button>` : `<button class="btn ana" data-is="blt-simdi">${karar ? 'Bu telefonu yedekle' : 'Şimdi yedekle'}</button>
       ${karar ? `<button class="btn" data-is="blt-yukle" data-v="">Buluttakini yükle</button>` : ''}<button class="btn" data-is="blt-eski">Eski yedeklerden geri dön</button>`}
-      <button class="btn sil" data-is="blt-kapat">Otomatik yedeği kapat</button></div>`);
+      <button class="btn sil" data-is="blt-kapat">Bulut yedeğini kapat</button></div>`);
 }
 function bltBaglaEkrani() {
-  sayfacikAc(`<h3>☁️ Otomatik yedeği aç</h3>
+  sayfacikAc(`<h3>☁️ Bulut yedeğini aç</h3>
     <p class="not" style="margin:0 0 12px">Kayıtların kendi GitHub hesabındaki gizli bir depoda saklanır, yalnız sen görürsün. Bir kez kurarsın.</p>
     <ol class="adimlar">
       <li><b>Gizli depoyu aç</b><span>Açılan sayfada <b>Private</b> seçili olsun, <b>Create repository</b> de. Daha önce açtıysan geç.</span><a class="btn" href="${BLT_LINK.depo}" target="_blank" rel="noopener">1. Depoyu oluştur</a></li>
@@ -140,7 +140,7 @@ async function bltBagla(dugme) {
 async function bltIlk() {
   const ok = await bltYedekle(true);
   sayfacikKapat(); ciz();
-  tost(ok ? '☁️ Otomatik yedek açık, ilk yedek alındı' : BLT_SORUN[B.hata]);
+  tost(ok ? '☁️ Bulut yedeği açık, ilk yedek alındı' : BLT_SORUN[B.hata]);
 }
 function bltVeriAl(v, sha) {
   if (!v || !Array.isArray(v.aliskanliklar)) { tost('Buluttaki yedek okunamadı'); return false; }
@@ -187,7 +187,7 @@ function bltTikla(is, el) {
     case 'blt-yukle': bltYukle(v); return false;
     case 'blt-eski': bltEskiler(); return false;
     case 'blt-kapat':
-      if (!confirm('Otomatik yedek kapansın mı? Buluttaki yedekler silinmez.')) return false;
+      if (!confirm('Bulut yedeği kapansın mı? Buluttaki yedekler silinmez.')) return false;
       B = { cihaz: B.cihaz }; bltYaz(); sayfacikKapat(); return true;
   }
   return undefined;
