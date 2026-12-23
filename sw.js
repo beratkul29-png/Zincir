@@ -1,6 +1,6 @@
 // Gelişim service worker: çevrimdışı çalışma + hatırlatıcı bildirimi
-const SURUM = 'zincir-v17';
-const DOSYALAR = ['./', 'index.html', 'style.css', 'app.js', 'ibadet.js', 'ezber.js', 'ramazan.js', 'bulut.js', 'zincir.js', 'veri.js', 'yedek.js', 'gunluk.js', 'kutuphane.js', 'manifest.webmanifest',
+const SURUM = 'zincir-v18';
+const DOSYALAR = ['./', 'index.html', 'style.css', 'app.js', 'ibadet.js', 'ezber.js', 'ramazan.js', 'bulut.js', 'zincir.js', 'veri.js', 'yedek.js', 'gunluk.js', 'kutuphane.js', 'push.js', 'manifest.webmanifest',
   'icons/gelisim-512.png', 'icons/gelisim-maske-512.png', 'icons/gelisim-rozet.png'];
 
 self.addEventListener('install', e => {
@@ -39,6 +39,24 @@ self.addEventListener('notificationclick', e => {
 self.addEventListener('periodicsync', e => {
   if (e.tag === 'gunluk-hatirlatma') e.waitUntil(arkaPlanHatirlat());
 });
+
+// GitHub'daki zamanlı görevden gelen sinyal (içeriksiz). Tarayıcı her sinyalde bildirim gösterilmesini şart koşar.
+self.addEventListener('push', e => e.waitUntil((async () => {
+  const c = await caches.open('zincir-durum');
+  await c.put('sinyal', new Response(String(Date.now())));
+  const say = async () => { const r = await c.match('durum'), b = r && (await r.json()).bildirilen; return b ? b.gun + b.ids.length : ''; };
+  const once = await say();
+  try { await arkaPlanHatirlat(); } catch (h) { /* aşağıdaki genel bildirim gösterilir */ }
+  if (await say() !== once) return;
+  const r = await c.match('durum'), d = r ? await r.json() : null, s = new Date(), p = n => String(n).padStart(2, '0');
+  const gun = `${s.getFullYear()}-${p(s.getMonth() + 1)}-${p(s.getDate())}`;
+  const kalan = d && Array.isArray(d.hepsi) ? d.hepsi.filter(h => !(d.gun === gun && d.yapilan.includes(h.id)) && !(h.haftada && h.buHafta >= h.haftada)) : [];
+  const mola = d && (d.mola || []).includes(gun);
+  await self.registration.showNotification('Gelişim 🌱', {
+    body: mola ? 'Bugün moladasın, iyi dinlenmeler.' : kalan.length ? 'Bugün bekleyenler: ' + kalan.map(h => h.ad).join(', ') : d && d.hepsi && d.hepsi.length ? 'Bugün her şey tamam, eline sağlık.' : 'Bugünü işaretlemeyi unutma.',
+    icon: 'icons/gelisim-512.png', badge: 'icons/gelisim-rozet.png', tag: 'gunluk'
+  });
+})()));
 
 async function arkaPlanHatirlat() {
   const c = await caches.open('zincir-durum');

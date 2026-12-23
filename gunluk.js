@@ -116,7 +116,9 @@ const bildirimAcik = () => S.ayar.bildirim && 'Notification' in window && Notifi
 const hatSaatleri = () => [...new Set([...aktifler().map(hSaat), ...(aktifler().length ? [] : [S.ayar.saat]), ...(S.ibadet.orucHat === false ? [] : [S.ibadet.orucSaat])])].sort();
 const takvimde = s => (S.ayar.takvimSaat || []).includes(s);
 function hatUyari() {
-  if (!aktifler().length || (bildirimAcik() && hatSaatleri().every(takvimde))) return '';
+  if (!aktifler().length || (bildirimAcik() && (pshDurum() === 'acik' || (pshDurum() === 'yok' && hatSaatleri().every(takvimde))))) return '';
+  if (pshDurum() === 'bekliyor') return '';
+  if (['degisti', 'sustu'].includes(pshDurum())) return `<div class="uyari">🔔 <span><b>Kapalıyken bildirim durdu.</b> ${PSH_YAZI[pshDurum()]}</span><button data-is="psh-ac">Düzelt</button></div>`;
   if (S.ayar.hatSor && gunFarki(coz(S.ayar.hatSor), bugun()) < 7) return '';
   return `<div class="uyari">⏰ <span><b>Hatırlatmaların tam kurulu değil.</b> Bir kez kur, telefonun kendisi çalsın.</span><button data-is="hat-kur">Kur</button></div>`;
 }
@@ -132,11 +134,12 @@ function hatKur() {
   sayfacikAc(`<h3>⏰ Hatırlatmaları kur</h3><ol class="adimlar">
     <li><b>${ok ? '✓ ' : ''}Uygulama bildirimi</b><span>${izin === 'denied' ? 'İzin engellenmiş. Telefonda Ayarlar › Uygulamalar › Gelişim (ya da Chrome) › Bildirimler bölümünden aç.' : izin === 'yok' ? 'Bu tarayıcı bildirim desteklemiyor.' : 'Uygulama açıkken ya da arka planda dururken haber verir.'}</span>
       ${izin === 'denied' || izin === 'yok' ? '' : `<button class="btn" data-is="${ok ? 'hat-dene' : 'hat-izin'}">${ok ? 'Deneme bildirimi gönder' : 'Bildirimleri aç'}</button>`}</li>
-    <li><b>Telefon takvimi</b><span>Uygulama tamamen kapalıyken bile çalar. Açılan ekranda bildirimi <b>etkinlik saatinde</b> yap ve <b>Kaydet</b> de.</span>
+    ${pshVar() && izin !== 'denied' ? `<li><b>${pshDurum() === 'acik' ? '✓ ' : ''}Kapalıyken bildirim</b><span>${pshDurum() === 'acik' ? 'Çalışıyor. Son sinyal ' + ydkSaat(pshSon) + '.' : PSH_YAZI[pshDurum()]}</span>
+      <button class="btn ${pshDurum() === 'acik' ? '' : 'ana'}" data-is="psh-ac">${pshDurum() === 'yok' ? 'Kur' : pshDurum() === 'acik' ? 'Kodu yenile' : 'Adımları aç'}</button></li>` : ''}
+    <li><b>Telefon takvimi (yedek yol)</b><span>Üstteki çalışıyorsa gerekmez, ikisi birden iki kez çalar. Açılan ekranda bildirimi <b>etkinlik saatinde</b> yap ve <b>Kaydet</b> de.</span>
       ${hatSaatleri().map(s => `<a class="btn" href="${kac(takvimBagi(s))}" target="_blank" rel="noopener" data-is="hat-takvim" data-v="${s}">${takvimde(s) ? '✓ ' : ''}Her gün ${s} · Google Takvim'e ekle</a>`).join('')}
       <button class="btn" data-is="takvim">Başka takvim kullanıyorum (dosya)</button></li></ol>
-    <p class="not">Web uygulamaları kapalıyken kendiliğinden uyanamaz, bu yüzden asıl garantili yol takvimdir.</p>
-    <div class="butonlar" style="margin-top:12px"><button class="btn ana" data-is="tamam-kapat">Tamam</button></div>`);
+    <div class="butonlar" style="margin-top:12px"><button class="btn" data-is="tamam-kapat">Tamam</button></div>`);
 }
 
 function gunlukTikla(is, el) {

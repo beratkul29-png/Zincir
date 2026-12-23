@@ -1,0 +1,20 @@
+# Hatırlatma saatlerinde telefona "uyan" sinyali yollar. Sinyalin içeriği yoktur, mesajı telefon kendisi yazar.
+# Telefonun adresi ve saatler, kullanıcının uygulamadan kopyalayıp girdiği BILDIRIM gizli değerinde durur.
+name: Bildirim
+on:
+  schedule:
+    - cron: '11,41 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  gonder:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: node araclar/bildirim.mjs
+        env:
+          BILDIRIM: ${{ secrets.BILDIRIM }}
+          GITHUB_TOKEN: ${{ github.token }}

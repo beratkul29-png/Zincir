@@ -1101,7 +1101,7 @@ document.addEventListener('click', e => {
   const is = el.dataset.is, h = el.dataset.id ? bul(el.dataset.id) : null;
   const k = anah(U.gun);
   if (h && h.bag === 'namaz' && (is === 'arti' || is === 'eksi')) return gunAc(h, k);   // vakit seçtir
-  const ib = ibadetTikla(is, el) ?? ezberTikla(is, el) ?? ramazanTikla(is, el) ?? bltTikla(is, el) ?? zincirTikla(is, el) ?? ydkTikla(is, el) ?? gunlukTikla(is, el) ?? ktpTikla(is, el);
+  const ib = ibadetTikla(is, el) ?? ezberTikla(is, el) ?? ramazanTikla(is, el) ?? bltTikla(is, el) ?? zincirTikla(is, el) ?? ydkTikla(is, el) ?? gunlukTikla(is, el) ?? ktpTikla(is, el) ?? pushTikla(is);
   if (ib === false) return;
   if (ib === undefined) switch (is) {
     case 'gun-geri': U.gun = gunEkle(U.gun, -1); break;
@@ -1368,7 +1368,7 @@ async function hatirlatKontrol() {
   if (yaklasan) bildirimGoster(`${yaklasan.h.emoji} Bugün ${zincir(yaklasan.h) + 1}. gün! ${yaklasan.t.ikon}`,
     `${yaklasan.h.ad}: bugün yaparsan "${yaklasan.t.baslik}" rozetini alıyorsun. Kaçırma!`);
   else if (yeni.length === 1) bildirimGoster(`${yeni[0].emoji} ${yeni[0].ad} zamanı ⏰`, `🔥 ${zincir(yeni[0])} ${zincirBirim(yeni[0])} zincir · ${gununSozu()}`);
-  else bildirimGoster('Zinciri kırma! ⛓', `${yeni.map(h => h.emoji + ' ' + h.ad).join(', ')} · ${gununSozu()}`);
+  else bildirimGoster('Zinciri kırma! 🌱', `${yeni.map(h => h.emoji + ' ' + h.ad).join(', ')} · ${gununSozu()}`);
 }
 // SW arka planda localStorage okuyamaz; ihtiyacı olan özeti önbelleğe yazıyoruz
 function durumuSwyeYaz() {
@@ -1491,4 +1491,4 @@ ciz();
 hatirlatKontrol();
 durumuSwyeYaz();
 if (new URLSearchParams(location.search).get('ac')) { const ac = new URLSearchParams(location.search).get('ac'); history.replaceState(null, '', './'); if (['izle', 'ramazan'].includes(ac)) bolumAc(ac); }
-bltBaslat(); zincirBaslat(); ydkBaslat(); gunlukBaslat(); ktpBaslat();
+bltBaslat(); zincirBaslat(); ydkBaslat(); gunlukBaslat(); ktpBaslat(); pushBaslat();
