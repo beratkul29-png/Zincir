@@ -76,7 +76,7 @@ function ramYuzde(k) { const l = ramListe(sezonBilgi(coz(k)).ayGun); return Math
 function ramListeKarti(k, s, onizle) {
   const gun = gunFarki(coz(s.ramazan), coz(k)) + 1, top = gunFarki(coz(s.ramazan), coz(s.bayram)), l = ramListe(gun);
   const cuz = gun === top && top < 30 ? `${top}. ve 30. cüzleri okudum` : `${gun}. cüzü okudum`;
-  return `<div class="ib-kart ${onizle ? 'onizle' : ''}"><div class="ib-bas"><b>${onizle ? "Ramazan'da her gün" : k === anah(bugun()) ? 'Bugünün listesi' : `${gun} Ramazan`}</b><span>${onizle ? `${kisaTarih(coz(s.ramazan))} günü açılır` : `%${ramYuzde(k)}`}</span></div>
+  return `<div class="ib-kart ${onizle ? 'onizle' : ''}" data-ad="${onizle ? 'onizle' : 'liste'}" ${onizle ? '' : 'data-acik'}><div class="ib-bas"><b>${onizle ? "Ramazan'da her gün" : k === anah(bugun()) ? 'Bugünün listesi' : `${gun} Ramazan`}</b><span>${onizle ? `${kisaTarih(coz(s.ramazan))} günü açılır` : `%${ramYuzde(k)}`}</span></div>
     ${l.map(([id, e, ad]) => `<button class="ram-sat ${!onizle && ramTamam(k, id) ? 'd' : ''}" data-is="ram-tik" data-k="${k}" data-v="${id}" ${onizle ? 'disabled' : ''}><i>✓</i><span>${e} ${id === 'cuz' ? cuz : ad}</span>${id === 'namaz' && !onizle ? `<small>${namazSay(k)}/5</small>` : ''}</button>`).join('')}
     ${onizle ? `<p class="not">Her gün bir cüzle bayrama hatim biter. Son 10 günde listeye gece namazı da eklenir.</p>` : ''}</div>`;
 }

@@ -127,11 +127,30 @@ const orucSay = (bas, bit, tur) => Object.entries(S.ibadet.oruc).filter(([k, t])
 const kazaOrucKalan = () => Math.max(0, (S.ibadet.kaza.oruc || 0) - orucSay('0', '9999', 'k'));
 
 // ---------- Sekme ----------
+const BOLUMLER = [['ramazan', '🌙', 'Ramazan', 'oruç zinciri, namaz, zikir'], ['gun', '☀️', 'Günlük', "namaz, Kur'an, zikir, oruç"], ['ezber', '🧠', 'Ezber', 'sûreler ve tekrar'], ['izle', '🎬', 'İzle', 'haftanın videosu'],
+  ['kaza', '🧎', 'Kaza', 'namaz ve oruç borcu'], ['karne', '📊', 'Karne', 'toplamlar ve harita'], ['takvim', '📅', 'Takvim', 'kandiller, bayramlar']];
+// Bölümler tek satırda kapalı durur, okla açılır
+function bolumSecici() {
+  const [, e, ad] = BOLUMLER.find(b => b[0] === U.iGor) || BOLUMLER[0];
+  return `<div class="bolumler ${U.bolumAcik ? 'acik' : ''}"><button class="bolum-bas" data-is="bolum-ac" aria-expanded="${!!U.bolumAcik}"><span>${e} ${ad}</span><small>Bölümler</small><i class="oku"></i></button>
+    ${U.bolumAcik ? `<div class="bolum-liste">${BOLUMLER.map(([v, em, a, alt]) => `<button class="${v === U.iGor ? 'aktif' : ''}" data-is="igor" data-v="${v}"><span>${em}</span><div>${a}<small>${alt}</small></div></button>`).join('')}</div>` : ''}</div>`;
+}
+// Kartlar kapalı gelir, başlığa dokununca açılır; açık bırakılan bu telefonda hatırlanır
+let kartHal = (() => { try { return JSON.parse(localStorage.getItem('zincir.kartlar')) || {}; } catch (e) { return {}; } })();
+function kartlariKur(kok) {
+  kok.querySelectorAll('.ib-kart').forEach(k => {
+    const bas = k.querySelector('.ib-bas'); if (!bas) return;
+    const ad = U.iGor + ':' + (k.dataset.ad || bas.querySelector('b').textContent), acik = kartHal[ad] ?? ('acik' in k.dataset);
+    k.dataset.kart = ad; k.classList.toggle('kapali', !acik);
+    bas.dataset.is = 'kart-ac'; bas.setAttribute('role', 'button'); bas.tabIndex = 0; bas.setAttribute('aria-expanded', acik);
+    bas.insertAdjacentHTML('beforeend', '<i class="oku"></i>');
+  });
+}
 function ibadetSayfasi() {
   if (U.iGor === 'ramazan') U.gun = bugun();
   const d = U.gun, k = anah(d), bg = bugun(), sb = sezonBilgi(d);
   let h = sezonKarti(sb, d);
-  h += segment('igor', [['ramazan', '🌙 Ramazan'], ['gun', 'Günlük'], ['ezber', 'Ezber'], ['izle', 'İzle'], ['kaza', 'Kaza'], ['karne', 'Karne'], ['takvim', 'Takvim']], U.iGor).replace('class="seg"', 'class="seg kay"');
+  h += bolumSecici();
   if (U.iGor === 'ramazan') return h + ramazanBolumu();
   if (U.iGor === 'ezber') return h + ezberBolumu();
   if (U.iGor === 'izle') return h + izleBolumu();
@@ -208,7 +227,7 @@ function sezonKarti(sb, d) {
 
 function kazaBolumu() {
   const kalan = kazaToplam(), bk = anah(bugun()), g = S.ibadet.kaza.kilinan[bk] || {}, var_ = KAZA_VAKIT.some(([v]) => S.ibadet.kaza.borc[v]);
-  let h = `<div class="ib-kart" style="margin-top:12px"><div class="ib-bas"><b>Kaza namazı</b><span>${var_ ? `${sayi(kalan)} vakit kaldı` : ''}</span></div>`;
+  let h = `<div class="ib-kart" data-acik><div class="ib-bas"><b>Kaza namazı</b><span>${var_ ? `${sayi(kalan)} vakit kaldı` : ''}</span></div>`;
   if (!var_) return h + `<p class="not" style="margin:0 0 12px">Kaç vakit kaza borcun olduğunu gir. Kıldıkça buradan düşersin, kalanı ve ne zaman biteceğini görürsün.</p>
     <button class="btn ana" style="width:100%" data-is="kaza-ac">Kaza borcunu gir</button></div>`;
   h += KAZA_VAKIT.map(([v, ad]) => `<div class="kaza-sat"><span>${ad}</span><b>${sayi(kazaKalan(v))}</b>
@@ -291,24 +310,70 @@ function zikirAc(id) {
   const z = zikirler().find(x => x.id === id), k = anah(U.gun);
   zikirAcik = { z, k };
   sayfacikAc(`<h3>${kac(z.ad)}</h3>
-    <button class="zikirmatik" data-is="zikir-say" aria-label="Say"><b id="zSay"></b><small>hedef ${sayi(z.hedef)}</small></button>
+    <div class="zikirmatik" id="zHalka" role="slider" tabindex="0" aria-label="${kac(z.ad)} sayısı" aria-valuemin="0"><i class="topuz"></i>
+      <button data-is="zikir-say" aria-label="Bir say"><b id="zSay"></b><small id="zHedef"></small></button></div>
+    <p class="not zk-not">Ortaya dokun: +1. Halkayı çevir: sayıyı ayarla.</p>
     <div class="butonlar"><button class="btn" data-is="zikir-geri">−1</button><button class="btn" data-is="zikir-sifir">Sıfırla</button>
       ${S.ibadet.zikirler.includes(z) ? `<button class="btn sil" data-is="zikir-sil">Sil</button>` : ''}<button class="btn ana" data-is="tamam-kapat">Bitti</button></div>`);
+  halkaKur($('#zHalka'));
   zikirGoster();
 }
-function zikirGoster() {
-  const { z, k } = zikirAcik, n = (S.ibadet.zikir[k] || {})[z.id] || 0;
+const zikirSayisi = () => (S.ibadet.zikir[zikirAcik.k] || {})[zikirAcik.z.id] || 0;
+const halkaTur = () => Math.min(100, zikirAcik.z.hedef);        // halkanın bir turu kaç zikir
+function zikirGoster(n = zikirSayisi()) {
+  const { z } = zikirAcik, tur = halkaTur(), h = $('#zHalka'), kalan = n % tur;
   $('#zSay').textContent = sayi(n);
-  $('.zikirmatik').style.setProperty('--p', Math.min(100, n / z.hedef * 100));
+  $('#zHedef').textContent = n >= z.hedef ? '✓ hedef tamam' : `hedef ${sayi(z.hedef)}`;
+  h.style.setProperty('--p', n && !kalan ? 100 : kalan / tur * 100);
+  h.style.setProperty('--a', kalan / tur * 360 + 'deg');
+  h.setAttribute('aria-valuenow', n);
 }
-function zikirDegis(fark) {
+function zikirYaz(n) {
   const { z, k } = zikirAcik, g = S.ibadet.zikir[k] = S.ibadet.zikir[k] || {};
-  const n = g[z.id] = fark === null ? 0 : Math.max(0, (g[z.id] || 0) + fark);
-  if (!n) delete g[z.id];
+  if (n > 0) g[z.id] = n; else delete g[z.id];
   if (!Object.keys(g).length) delete S.ibadet.zikir[k];
   bagYansit('zikir', k);
-  if (navigator.vibrate) navigator.vibrate(fark > 0 && n % z.hedef === 0 ? [80, 60, 160] : 12);
   zikirGoster();
+}
+function zikirDegis(fark) {
+  const n = fark === null ? 0 : Math.max(0, zikirSayisi() + fark);
+  zikirYaz(n);
+  if (navigator.vibrate) navigator.vibrate(fark > 0 && n % zikirAcik.z.hedef === 0 ? [80, 60, 160] : 12);
+}
+// Halkayı parmakla çevirme: sağa artar, sola azalır; bırakınca kaydedilir
+function halkaKur(h) {
+  let son = null, ham = 0;
+  const aci = e => { const r = h.getBoundingClientRect(); return Math.atan2(e.clientX - r.left - r.width / 2, r.top + r.height / 2 - e.clientY) * 180 / Math.PI; };
+  h.addEventListener('pointerdown', e => {
+    if (e.target.closest('button')) return;                       // orta: dokunarak sayma
+    e.preventDefault(); h.setPointerCapture(e.pointerId); h.classList.add('cevir');
+    const tur = halkaTur(), n = zikirSayisi();
+    son = aci(e);
+    // Topuzdan tutulduysa kaldığı yerden, halkanın başka yerine basıldıysa oraya en yakın sayıdan sürer
+    let f = ((son + 360) % 360) - n % tur / tur * 360; if (f > 180) f -= 360; if (f < -180) f += 360;
+    ham = Math.abs(f) < 25 ? n : Math.max(0, n + f / 360 * tur);
+    zikirGoster(Math.round(ham));
+  });
+  h.addEventListener('pointermove', e => {
+    if (son === null) return;
+    const a = aci(e); let f = a - son; if (f > 180) f -= 360; if (f < -180) f += 360;
+    son = a;
+    const once = Math.round(ham); ham = Math.max(0, ham + f / 360 * halkaTur());
+    const n = Math.round(ham);
+    if (n !== once) { zikirGoster(n); if (navigator.vibrate) navigator.vibrate(n % halkaTur() ? 4 : 40); }
+  });
+  const birak = () => {
+    if (son === null) return;
+    son = null; h.classList.remove('cevir'); zikirYaz(Math.round(ham));
+    // Parmak pencerenin dışında kalkarsa doğan tıklama pencereyi kapatmasın
+    const yut = e => { e.stopPropagation(); e.preventDefault(); };
+    window.addEventListener('click', yut, { capture: true, once: true }); setTimeout(() => window.removeEventListener('click', yut, true), 60);
+  };
+  h.addEventListener('pointerup', birak); h.addEventListener('pointercancel', birak);
+  h.addEventListener('keydown', e => {
+    const f = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key];
+    if (f && e.target === h) { e.preventDefault(); zikirDegis(f); }
+  });
 }
 
 // ---------- Program ----------
@@ -321,7 +386,7 @@ const PROGRAM = [
   { t: 'gece', ad: 'Gece namazı', emoji: '🌙', renk: '#2f54eb', haftada: [1, 2, 4] },
   { t: 'iyilik', ad: 'Sadaka / bir iyilik', emoji: '🤲', renk: '#ffc53d', haftada: [1, 2, 4] },
 ];
-const progYazi = (p, d) => p.haftada ? `haftada ${p.haftada[d]} gün` : `günde ${sayi(p.h[d])} ${p.birim}${p.ram ? `, Ramazan'da ${p.ram[d]}` : ''}`;
+const progYazi = (p, d) => p.t === 'ezber' ? `günde ${HIZLAR[d][1]}, Ramazan'da ${HIZLAR[d + 1][1]}` : p.haftada ? `haftada ${p.haftada[d]} gün` : `günde ${sayi(p.h[d])} ${p.birim}${p.ram ? `, Ramazan'da ${p.ram[d]}` : ''}`;
 let prog = null;
 function progAc() {
   const v = PROGRAM.filter(p => bagli(p.t)).map(p => p.t);
@@ -336,6 +401,7 @@ function progCiz() {
     <div class="butonlar"><button class="btn" data-is="kapat">Vazgeç</button><button class="btn ana" data-is="prog-kaydet">Uygula</button></div>`);
 }
 function progUygula() {
+  if (prog.sec.has('ezber') && (S.ayar.progSeviye !== prog.d || !bagli('ezber'))) { S.ezber.hiz = prog.d; S.ezber.hizRam = prog.d + 1; }
   S.ayar.progSeviye = prog.d;
   for (const p of PROGRAM) bagKur(p, prog.sec.has(p.t), prog.d);
   kaydet();
@@ -489,7 +555,12 @@ function hedefAc(id) {
 function ibadetTikla(is, el) {
   const v = el.dataset.v, k = anah(U.gun), bk = anah(bugun());
   switch (is) {
-    case 'igor': U.iGor = v; return true;
+    case 'igor': U.iGor = v; U.bolumAcik = false; return true;
+    case 'bolum-ac': U.bolumAcik = !U.bolumAcik; return true;
+    case 'kart-ac': {
+      const kart = el.closest('.ib-kart'), acik = !kart.classList.toggle('kapali');
+      el.setAttribute('aria-expanded', acik); kartHal[kart.dataset.kart] = acik; localStorage.setItem('zincir.kartlar', JSON.stringify(kartHal)); return false;
+    }
     case 'ggor': U.gGor = v; return true;
     case 'git-ayarlar': U.sayfa = 'ayarlar'; window.scrollTo(0, 0); return true;
     case 'vakit': {

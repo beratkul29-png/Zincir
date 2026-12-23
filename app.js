@@ -74,6 +74,7 @@ const deger = (h, k) => (S.kayit[h.id] || {})[k] || 0;
 // h.ramazan varsa Ramazan günlerinde o hedef geçerlidir.
 const hedefGun = (h, k) => {
   if (h.tur === 'evet') return 1;
+  if (h.bag === 'ezber') { const g = ezberGunHedef(k); if (g) return g; }     // sûre uzunluğuna göre değişir
   const e = (h.eskiHedef || []).find(x => k <= x.bit) || h;
   return Math.max(1, Number(e.ramazan && ramazanMi(k) ? e.ramazan : e.hedef) || 1);
 };
@@ -494,8 +495,7 @@ function ciz() {
   // Yatay tablolar bugünü göstersin
   m.querySelectorAll('.tablo-kap').forEach(e => { e.scrollLeft = e.scrollWidth; });
   if (U.zYil === bugun().getFullYear()) m.querySelectorAll('.yil-kap').forEach(e => { e.scrollLeft = e.scrollWidth; });
-  const kay = document.querySelector('.seg.kay'), akt = kay && kay.querySelector('.aktif');
-  if (akt) kay.scrollLeft = akt.offsetLeft - (kay.clientWidth - akt.offsetWidth) / 2;
+  if (U.sayfa === 'ibadet') kartlariKur(m);
 }
 
 // ---------- Bugün ----------
@@ -1410,6 +1410,7 @@ document.addEventListener('change', e => {
 });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && !$('#perde').hidden) sayfacikKapat();
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset.is === 'kart-ac') { e.preventDefault(); e.target.click(); }
   if (e.key === 'Enter' && !$('#perde').hidden && e.target.tagName !== 'TEXTAREA') {
     const b = document.querySelector('[data-is="m-kaydet"], [data-is="zikir-kaydet"], [data-is="hedef-kaydet"], [data-is="iz-kaydet"], [data-is="ez-kaydet"], [data-is="blt-bagla"], [data-is="f-kaydet"], [data-is="k-kaydet"], [data-is="ks-kaydet"]');
     if (b) { e.preventDefault(); b.click(); }
@@ -1609,7 +1610,7 @@ temaUygula();
 // Bildirimden açılınca ilgili bölüme git
 function bolumAc(ac) { if (!ac) return; sayfacikKapat(); U.sayfa = 'ibadet'; U.iGor = ac; ciz(); }
 navigator.serviceWorker?.addEventListener('message', e => bolumAc(e.data && e.data.ac));
-hazirListeyiEkle();
+hazirListeyiEkle(); ezberGuncelle();
 rozetKontrol(true);   // geçmişte zaten kazanılmış rozetleri sessizce işle
 ciz();
 hatirlatKontrol();
