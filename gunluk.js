@@ -9,14 +9,20 @@ const SURE_ADLARI = ['Fâtiha', 'Bakara', 'Âl-i İmrân', 'Nisâ', 'Mâide', "E
   'Tekvîr', 'İnfitâr', 'Mutaffifîn', 'İnşikāk', 'Bürûc', 'Târık', "A'lâ", 'Gāşiye', 'Fecr', 'Beled', 'Şems', 'Leyl', 'Duhâ', 'İnşirâh', 'Tîn', 'Alak', 'Kadir', 'Beyyine', 'Zilzâl', 'Âdiyât',
   'Kāria', 'Tekâsür', 'Asr', 'Hümeze', 'Fîl', 'Kureyş', 'Mâûn', 'Kevser', 'Kâfirûn', 'Nasr', 'Tebbet', 'İhlâs', 'Felak', 'Nâs'];
 
-// ---------- Günün ayeti ve hadisi: her gün değişir, liste bitmeden tekrar etmez ----------
 const gunSira = (d, n, adim) => (Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5) * adim) % n;
-const gununAyeti = (d = bugun()) => AYETLER[gunSira(d, AYETLER.length, 73)];
-const gununHadisi = (d = bugun()) => HADISLER[gunSira(d, HADISLER.length, 29)];
+// ---------- Ayet ve hadis: uygulamaya her girişte sıradaki gelir, liste bitmeden tekrar etmez ----------
+let girisNo = Number(localStorage.getItem('zincir.giris')) || gunSira(new Date(), 9973, 1);
+function girisYenile() { girisNo++; localStorage.setItem('zincir.giris', girisNo); }
+girisYenile();
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') return;
+  girisYenile(); if (U.sayfa === 'bugun' && $('#perde').hidden && $('#okuyucu').hidden) ciz();
+});
+const siraAyet = () => AYETLER[girisNo * 73 % AYETLER.length], siraHadis = () => HADISLER[girisNo * 29 % HADISLER.length];
 function gununIcerigi() {
-  const [ref, ayet] = gununAyeti(), [s, a] = ref.split(':'), [, hadis, kaynak] = gununHadisi();
-  return `<div class="gun-ic"><div class="gi"><small>Günün ayeti</small><p>${kac(ayet)}</p><em>${SURE_ADLARI[s - 1]} sûresi, ${a}. âyet · Elmalılı meali</em></div>
-    <div class="gi"><small>Günün hadisi</small><p>${kac(hadis)}</p><em>${kac(kaynak)} · HadeethEnc.com</em></div></div>`;
+  const [ref, ayet] = siraAyet(), [s, a] = ref.split(':'), [, hadis, kaynak] = siraHadis();
+  return `<div class="gun-ic"><div class="gi"><small>Bir ayet</small><p>${kac(ayet)}</p><em>${SURE_ADLARI[s - 1]} sûresi, ${a}. âyet · Elmalılı meali</em></div>
+    <div class="gi"><small>Bir hadis</small><p>${kac(hadis)}</p><em>${kac(kaynak)} · HadeethEnc.com</em></div></div>`;
 }
 
 // ---------- Öneri videosu (Gelişim sekmesi) ----------

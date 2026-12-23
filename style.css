@@ -731,3 +731,23 @@ body.kilit { overflow: hidden; }
 .ez-hf span { font-size: 13px; color: var(--soluk); }
 .ez-hafta { margin-top: 12px; padding: 6px 0; font-size: 13px; font-weight: 700; color: var(--vurgu); }
 .ez-hafta + .ez-plan { border-top: 0; padding-top: 2px; }
+
+/* Oruç: pazartesi ve perşembe */
+.oruclar button.pp:not(.d):not(.mz) { background: color-mix(in srgb, #3ecfb2 24%, var(--kart2)); color: var(--yazi); font-weight: 700; }
+.oruclar button.pp:disabled { background: color-mix(in srgb, #3ecfb2 12%, transparent); box-shadow: inset 0 0 0 1px #3ecfb2; opacity: .85; }
+.ob span.pp { color: #3ecfb2; font-weight: 700; }
+:root[data-tema="acik"] .ob span.pp { color: #0b8a72; }
+.pp-not { display: flex; align-items: center; gap: 7px; margin: 9px 2px 0; font-size: 13px; }
+.pp-not i { width: 13px; height: 13px; border-radius: 4px; background: #3ecfb2; }
+
+/* Okuma modu */
+.okuyucu { color: var(--yazi); }
+.okuyucu[data-mod="sepya"] canvas, .okuyucu[data-mod="yesil"] canvas { background: none; mix-blend-mode: multiply; }
+.okuyucu[data-mod="gece"] canvas { filter: invert(.9) hue-rotate(180deg); }
+.modlar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.mod { position: relative; display: block; text-align: left; padding: 14px; min-height: 92px; border-radius: 16px; box-shadow: inset 0 0 0 1px var(--cizgi); }
+.mod.aktif { box-shadow: 0 0 0 3px var(--vurgu); }
+.mod b { display: block; font-size: 16px; }
+.mod small { font-size: 12px; opacity: .8; }
+.mod em { display: block; margin-top: 6px; font-style: normal; font-size: 11px; font-weight: 700; }
+.mod-sor { margin-top: 12px; border-radius: 14px; background: var(--kart2); }

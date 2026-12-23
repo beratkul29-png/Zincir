@@ -25,7 +25,7 @@ function bosDurum() {
     muhasebe: {},             // { haftaBaşı: { iyi, zor, hedef } }
     hedefler: [],             // görevler: { id, metin, bitis, tamam, oneri }
     gorevGec: {},             // { önerilen görev: geçildiği / onaylandığı gün }
-    okuma: {}, pdfler: [],    // kütüphane: { kitapId: sayfa }, kullanıcının PDF'leri
+    okuma: {}, okMod: {}, pdfler: [],    // kütüphane: { kitapId: sayfa }, kullanıcının PDF'leri
     ayar: { saat: '21:00', bildirim: false, sonYedek: null, sonKitap: null },
   };
 }
@@ -47,7 +47,7 @@ function birlestir(s) {
     ...b, ...s, ayar: { ...b.ayar, ...(s.ayar || {}) }, kayit: s.kayit || {}, mola: s.mola || {},
     kitaplar: Array.isArray(s.kitaplar) ? s.kitaplar : [], kitapKayit: s.kitapKayit || {},
     notlar: s.notlar || {}, rozetler: s.rozetler || {},
-    ibadet: ibadetBirlestir(s.ibadet), ezber: { ...b.ezber, ...(s.ezber || {}) }, izle: { ...b.izle, ...(s.izle || {}) }, muhasebe: s.muhasebe || {}, gorevGec: s.gorevGec || {}, okuma: s.okuma || {}, pdfler: Array.isArray(s.pdfler) ? s.pdfler : [], hedefler: Array.isArray(s.hedefler) ? s.hedefler : [], surum: b.surum,
+    ibadet: ibadetBirlestir(s.ibadet), ezber: { ...b.ezber, ...(s.ezber || {}) }, izle: { ...b.izle, ...(s.izle || {}) }, muhasebe: s.muhasebe || {}, gorevGec: s.gorevGec || {}, okuma: s.okuma || {}, okMod: s.okMod || {}, pdfler: Array.isArray(s.pdfler) ? s.pdfler : [], hedefler: Array.isArray(s.hedefler) ? s.hedefler : [], surum: b.surum,
   };
 }
 let S = yukle();

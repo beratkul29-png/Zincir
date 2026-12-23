@@ -58,17 +58,19 @@ const sonrakiOruc = () => { for (let i = 1; i < 12; i++) { const k = anah(gunEkl
 const gunAdi = k => GUN_UZUN[coz(k).getDay()];
 const orucAdi = k => ramazanMi(k) ? `${sezonBilgi(coz(k)).ayGun}. gün orucu` : `${gunAdi(k)} orucu`;
 
+// Ramazan'a kadar pazartesi ve perşembeler ayrı renkte
+const ppRenk = () => { const sb = sezonBilgi(bugun()); return sb.icinde && sb.ay !== 'ramazan'; };
 function orucHucre(k) {
-  const bk = anah(bugun()), s = orucSonuc(k), d = coz(k);
-  return `<button class="${s} ${k === bk ? 'bg' : ''}" data-is="oruc-ac" data-k="${k}" ${k > bk || ORUCSUZ.includes(k) ? 'disabled' : ''} aria-label="${uzunTarih(d)}${s === 'd' ? ', oruçlu' : ''}">${s === 'd' ? '✓' : s === 'mz' ? '–' : d.getDate()}</button>`;
+  const bk = anah(bugun()), s = orucSonuc(k), d = coz(k), pp = ppRenk() && !ramazanMi(k) && [1, 4].includes(d.getDay());
+  return `<button class="${s} ${pp ? 'pp' : ''} ${k === bk ? 'bg' : ''}" data-is="oruc-ac" data-k="${k}" ${k > bk || ORUCSUZ.includes(k) ? 'disabled' : ''} aria-label="${uzunTarih(d)}${s === 'd' ? ', oruçlu' : ''}">${s === 'd' ? '✓' : s === 'mz' ? '–' : d.getDate()}</button>`;
 }
-// Son dört hafta: günler ve haftanın hedefi
+// Son üç hafta ve gelecek hafta: günler ve haftanın hedefi
 function orucTablosu() {
   const hb = haftaBasi(bugun()), bk = anah(bugun());
-  return `<div class="oruclar"><div class="ob">${GUNLER.map(g => `<span>${g}</span>`).join('')}<span></span></div>${[3, 2, 1, 0].map(w => {
+  return `<div class="oruclar"><div class="ob">${GUNLER.map((g, i) => `<span class="${ppRenk() && (i === 0 || i === 3) ? 'pp' : ''}">${g}</span>`).join('')}<span></span></div>${[2, 1, 0, -1].map(w => {
     const bas = gunEkle(hb, -7 * w), h = orucHafta(bas), ok2 = h.yap >= h.hedef;
     return `<div>${Array.from({ length: 7 }, (_, i) => orucHucre(anah(gunEkle(bas, i)))).join('')}<b class="${ok2 && h.yap ? 'tm' : ''}">${h.yap}/${Math.max(h.hedef, h.yap && !h.hedef ? h.yap : h.hedef)}</b></div>`;
-  }).join('')}</div>`;
+  }).join('')}</div>${ppRenk() ? '<p class="pp-not"><i></i>Pazartesi ve perşembe orucu günleri</p>' : ''}`;
 }
 function orucAc(k) {
   const v = S.ibadet.oruc[k], mz = S.ibadet.mazeret[k];

@@ -60,16 +60,41 @@ function ktpKart(b) {
 const kutuphaneUst = () => `<h2>Kütüphanem</h2><div class="grup">${[...KITAPLIK, ...S.pdfler].map(ktpKart).join('')}</div>
   <div class="butonlar" style="margin-top:10px"><label class="btn">+ PDF ekle<input type="file" id="ktpDosya" accept="application/pdf,.pdf" hidden></label><button class="btn" data-is="kitap-yeni">+ Kitap ekle</button></div>`;
 
+// ---------- Okuma modu: yalnız kitap açıkken geçerli, kapanınca uygulama kendi temasına döner ----------
+const OKUMA_MODU = {
+  sayfa: { emoji: '📄', ad: 'Orijinal', alt: 'kitabın kendi rengi' },
+  sepya: { emoji: '📜', ad: 'Sepya', alt: 'sıcak kâğıt, gündüz için', z: '#f1e4c8', k: '#e3d2ae', y: '#43341f', s: '#7d6a4b', c: '#d2be95' },
+  yesil: { emoji: '🍃', ad: 'Göz dostu', alt: 'yumuşak yeşil, uzun okuma', z: '#d9e8d2', k: '#c4d9bb', y: '#22331f', s: '#566b50', c: '#aec7a4' },
+  gece: { emoji: '🌙', ad: 'Gece', alt: 'koyu zemin, açık yazı', z: '#0f0f12', k: '#1f1f25', y: '#d9d4c8', s: '#8d897f', c: '#33333b' },
+};
+const okModSec = b => S.okMod[b.id] || {};      // { m: mod, sor: false ise girişte sorma }
+function okModOneri() { const s = new Date().getHours(); return s >= 19 || s < 6 ? 'gece' : s < 17 ? 'sepya' : 'yesil'; }
+let okEskiRenk = null;
+function okModUygula(b) {
+  const e = $('#okuyucu'), ad = okModSec(b).m || 'sayfa', m = OKUMA_MODU[ad], tc = document.querySelector('meta[name="theme-color"]');
+  e.dataset.mod = ad;
+  for (const [d, a] of [['--zemin', 'z'], ['--kart', 'k'], ['--yazi', 'y'], ['--soluk', 's'], ['--cizgi', 'c']]) m[a] ? e.style.setProperty(d, m[a]) : e.style.removeProperty(d);
+  if (okEskiRenk === null) okEskiRenk = tc.content;
+  tc.content = m.z || okEskiRenk;
+}
+function okModAc(b) {
+  const sec = okModSec(b), oneri = okModOneri();
+  sayfacikAc(`<h3>Kitap okuma modu</h3><p class="not" style="margin:0 0 12px">Yalnız kitap açıkken geçerli, kapatınca uygulama kendi temasına döner.</p>
+    <div class="modlar">${Object.entries(OKUMA_MODU).map(([v, m]) => `<button class="mod ${(sec.m || oneri) === v ? 'aktif' : ''}" data-is="ok-mod-sec" data-v="${v}" style="background:${m.z || '#fff'};color:${m.y || '#1d1b26'}"><b>${m.emoji} ${m.ad}</b><small>${m.alt}</small>${v === oneri ? '<em>Bu saate önerim</em>' : ''}</button>`).join('')}</div>
+    <button class="oge mod-sor" data-is="ok-mod-sor"><div class="m">Her girişte sor</div><span class="anahtar ${sec.sor === false ? '' : 'acik'}"></span></button>`);
+}
+
 // ---------- Okuyucu ----------
 let ok = null;       // { b, pdf, sf, n, zum, metin, bas, is }
-let pdfKit = null;
+let pdfKit = null, okAcik = null;       // okAcik: okuyucuda duran kitap (açılırken de)
 async function ktpAc(b) {
   const r = await (await caches.open(KTP_DEPO)).match(ktpYol(b.id));
   if (!r) { ktpVar.delete(b.id); ciz(); return tost('Kitap telefonda bulunamadı, yeniden indir'); }
   const blob = await r.blob(), e = $('#okuyucu');
-  e.innerHTML = `<header><button data-is="ok-kapat" aria-label="Kapat">‹</button><b>${kac(b.ad)}</b>${b.id === 'kuran' ? '<button data-is="ok-fihrist">Sûreler</button>' : ''}${b.metin ? '<button data-is="ok-metin" id="okMetin"></button>' : ''}<button data-is="ok-zum" id="okZum" aria-label="Büyüt">🔍</button></header>
+  e.innerHTML = `<header><button data-is="ok-kapat" aria-label="Kapat">‹</button><b>${kac(b.ad)}</b>${b.id === 'kuran' ? '<button data-is="ok-fihrist">Sûreler</button>' : ''}${b.metin ? '<button data-is="ok-metin" id="okMetin"></button>' : ''}<button data-is="ok-mod" aria-label="Okuma modu">🎨</button><button data-is="ok-zum" id="okZum" aria-label="Büyüt">🔍</button></header>
     <div class="ok-alan" id="okAlan"><p class="ok-bekle">Açılıyor…</p></div>
     <footer><button data-is="ok-sol" aria-label="${b.sag ? 'Sonraki' : 'Önceki'} sayfa">‹</button><button data-is="ok-git" id="okSayfa"></button>${b.id === 'kuran' ? '<button data-is="ok-ekle" id="okEkle"></button>' : ''}<button data-is="ok-sag" aria-label="${b.sag ? 'Önceki' : 'Sonraki'} sayfa">›</button></footer>`;
+  okAcik = b; okModUygula(b); if (!b.url && okModSec(b).sor !== false) okModAc(b);
   e.hidden = false; document.body.classList.add('kilit'); history.pushState({ ok: 1 }, '');
   try {
     if (!pdfKit) { pdfKit = await import('./pdf/pdf.min.mjs'); pdfKit.GlobalWorkerOptions.workerSrc = new URL('pdf/pdf.worker.min.mjs', location.href).href; }
@@ -97,7 +122,7 @@ async function okCiz() {
       const p = await okMetni(s); if (o !== ok || no !== o.is) return;
       alan.innerHTML = p.length ? `<div class="ok-metin ${o.zum > 1 ? 'iri' : ''}">${p.map(x => `<p>${kac(x)}</p>`).join('')}</div>` : '<p class="ok-bekle">Bu sayfada Türkçe metin yok. Üstten "Sayfa" görünümüne geç.</p>';
     } else {
-      const v1 = s.getViewport({ scale: 1 }), kr = o.b.kirp ? await okKenar(s, v1) : { x: 0, y: 0, w: v1.width, h: v1.height };
+      const v1 = s.getViewport({ scale: 1 }), kr = o.b.kirp || !o.b.url ? await okKenar(s, v1) : { x: 0, y: 0, w: v1.width, h: v1.height };
       if (o !== ok || no !== o.is) return;
       const gen = Math.min(alan.clientWidth, alan.clientHeight * 1.25 * kr.w / kr.h) * o.zum, dpr = Math.min(3, window.devicePixelRatio || 1), ol = gen * dpr / kr.w;
       const v = s.getViewport({ scale: ol, offsetX: -kr.x * ol, offsetY: -kr.y * ol }), c = document.createElement('canvas');
@@ -152,6 +177,8 @@ async function okMetni(s) {
 function okKapat() {
   const e = $('#okuyucu'); if (e.hidden) return;
   if (ok) { ok.pdf.destroy(); ok = null; }
+  okAcik = null; e.removeAttribute('style'); delete e.dataset.mod;
+  if (okEskiRenk !== null) { document.querySelector('meta[name="theme-color"]').content = okEskiRenk; okEskiRenk = null; }
   e.hidden = true; e.innerHTML = ''; document.body.classList.remove('kilit'); kaydet(); ciz();
 }
 function okGit(n) { if (!ok) return; n = Math.max(1, Math.min(ok.n, Math.round(n) || 1)); if (n < ok.bas) ok.bas = n; if (n !== ok.sf) { ok.sf = n; okCiz(); } }
@@ -170,7 +197,7 @@ function ktpTikla(is, el) {
       const b = ktpBul(v);
       if (!confirm(b.url ? `${b.ad} telefondan kaldırılsın mı? Sonra yeniden indirebilirsin.` : `${b.ad} kütüphanenden silinsin mi? Dosyanın uygulamadaki kopyası da gider.`)) return false;
       caches.open(KTP_DEPO).then(c => c.delete(ktpYol(v))); ktpVar.delete(v);
-      if (!b.url) { S.pdfler = S.pdfler.filter(x => x.id !== v); delete S.okuma[v]; kaydet(); }
+      if (!b.url) { S.pdfler = S.pdfler.filter(x => x.id !== v); delete S.okuma[v]; delete S.okMod[v]; kaydet(); }
       return true;
     }
     case 'kitap-yeni': kitapFormAc(null); return false;
@@ -178,6 +205,9 @@ function ktpTikla(is, el) {
     case 'ok-sol': okIleri(-1); return false;
     case 'ok-sag': okIleri(1); return false;
     case 'ok-zum': if (ok) { ok.zum = ok.zum > 1 ? 1 : 1.8; okCiz(); } return false;
+    case 'ok-mod': if (okAcik) okModAc(okAcik); return false;
+    case 'ok-mod-sec': if (okAcik) { S.okMod[okAcik.id] = { ...okModSec(okAcik), m: v }; kaydet(); okModUygula(okAcik); } sayfacikKapat(); return false;
+    case 'ok-mod-sor': if (okAcik) { const m = okModSec(okAcik); S.okMod[okAcik.id] = { ...m, sor: m.sor === false }; kaydet(); okModAc(okAcik); } return false;
     case 'ok-metin': if (ok) { ok.metin = !ok.metin; S.ayar.okMetin = ok.metin; okCiz(); } return false;
     case 'ok-git': { if (!ok) return false; const n = prompt(`Hangi sayfa? (1 – ${ok.n})`, ok.sf); if (n) { ok.bas = Math.max(1, Math.min(ok.n, parseInt(n) || ok.sf)); okGit(ok.bas); } return false; }
     case 'ok-fihrist': okFihrist(); return false;
