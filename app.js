@@ -724,7 +724,6 @@ function kitapFormCiz() {
       ${yeni ? '' : `<button class="btn sil" data-is="k-sil">Sil</button>`}
       <button class="btn" data-is="kapat">Vazgeç</button>
       <button class="btn ana" data-is="k-kaydet">Kaydet</button></div>`);
-  if (yeni) setTimeout(() => $('#kAd') && $('#kAd').focus(), 50);
 }
 function kitapFormOku() {
   const t = kitapTaslak;
@@ -968,7 +967,6 @@ function formCiz() {
     <div class="butonlar">
       ${t.id ? `<button class="btn sil" data-is="f-sil">Sil</button><button class="btn" data-is="f-arsiv">Arşivle</button>` : `<button class="btn" data-is="kapat">Vazgeç</button>`}
       <button class="btn ana" data-is="f-kaydet">Kaydet</button></div>`);
-  if (!t.id) setTimeout(() => $('#fAd') && $('#fAd').focus(), 50);
 }
 function formOku() {
   const t = taslak;
