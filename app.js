@@ -5,9 +5,7 @@
 const ANAHTAR = 'zincir.v1';
 const RENKLER = ['#ff7a45', '#ffc53d', '#fadb14', '#a0d911', '#73d13d', '#13c2c2', '#36cfc9', '#4096ff',
   '#2f54eb', '#9254de', '#c41d7f', '#f759ab', '#ff4d4f', '#d4b106', '#8c8c8c', '#e6e6e6'];
-const EMOJILER = ['📖', '📚', '✍️', '🧠', '🇬🇧', '🎓', '🏃', '🚶', '🚴', '🏊', '💪', '🧘', '⚽', '🏀',
-  '💧', '🥗', '🍎', '🥦', '☕', '🚭', '🍺', '🍬', '📵', '😴', '🛏️', '☀️', '🌙', '🕌', '🤲', '❤️',
-  '💊', '🦷', '🧴', '🧹', '🧺', '🪴', '🐶', '💰', '💻', '🎸', '🎹', '🎨', '📷', '🎬', '🎧', '👨‍👩‍👧', '📞', '⭐'];
+const EMOJILER = ['🕌', '🕋', '📿', '📖', '🤲', '☪️', '🌙', '⭐', '🧎', '📜', '🌅', '🌴', '🐑', '💧', '🏊', '🏃'];   // kullanıcı isteği: yalnız İslami simgeler + yüzme ve spor
 const AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
 const GUNLER = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
 const GUN_UZUN = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
