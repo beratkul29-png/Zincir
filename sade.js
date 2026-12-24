@@ -42,3 +42,52 @@ function sadelestir() {
 }
 new MutationObserver(sadelestir).observe($('#sayfa'), { childList: true });
 ciz();
+
+/* ---------- Alışkanlık formu: Loop düzeni ----------
+   Yeni eklerken önce tür sorulur, sonra tek ekranda çerçeveli sade alanlar. Simge ve renk, düğmesine basınca açılır.
+   Klavye yalnızca yazı kutusuna dokununca çıkar: formda hiçbir yerde focus() çağrılmaz. */
+let fAcikKisim = null;      // 'simge' | 'renk' | null
+const formAcEski = formAc;
+formAc = h => { fAcikKisim = null; formAcEski(h); if (!h) formTurSor(); };
+function formTurSor() {
+  sayfacikAc(`<h3>Yeni alışkanlık</h3><div class="tur-sec">
+    <button data-tur="evet"><b>Yaptım / yapmadım</b><span>Örnek: Bugün spor yaptın mı? Tek dokunuşla işaretlersin.</span></button>
+    <button data-tur="miktar"><b>Miktar</b><span>Örnek: Bugün kaç sayfa okudun? Sayfa, dakika, km sayarsın.</span></button></div>
+    <div class="butonlar"><button class="btn" data-is="kapat">Vazgeç</button></div>`);
+}
+formCiz = () => {
+  const t = taslak, haf = haftalik(t), m = t.tur === 'miktar';
+  const kutu = (ad, ic, s = '') => `<div class="fk ${s}"><label>${ad}</label>${ic}</div>`;
+  sayfacikAc(`<h3>${t.id ? 'Alışkanlığı düzenle' : 'Yeni alışkanlık'}</h3><div class="loop-form">
+    <div class="fsat ust3">${kutu('Ad', `<input type="text" id="fAd" value="${kac(t.ad)}" placeholder="${m ? 'Örn. Kitap okumak' : 'Örn. Spor'}" maxlength="40">`)}
+      ${kutu('Simge', `<button data-kisim="simge" aria-expanded="${fAcikKisim === 'simge'}" aria-label="Simge seç">${kac(t.emoji)}</button>`)}
+      ${kutu('Renk', `<button data-kisim="renk" aria-expanded="${fAcikKisim === 'renk'}" aria-label="Renk seç"><i style="background:${t.renk}"></i></button>`)}</div>
+    ${fAcikKisim === 'simge' ? `<div class="fsecim"><div class="emojiler">${EMOJILER.map(e => `<button class="${e === t.emoji ? 'aktif' : ''}" data-is="f-emoji" data-v="${e}">${e}</button>`).join('')}</div>
+      <input type="text" id="fEmoji" value="${kac(t.emoji)}" maxlength="8" aria-label="Kendi simgen"><small>Listede yoksa kutuya kendi simgeni yaz.</small></div>` : ''}
+    ${fAcikKisim === 'renk' ? `<div class="fsecim renkler">${RENKLER.map(r => `<button style="background:${r}" class="${r === t.renk ? 'aktif' : ''}" data-is="f-renk" data-v="${r}" aria-label="Renk"></button>`).join('')}</div>` : ''}
+    ${kutu('Takip', `<div class="iki">${[['evet', 'Yaptım / yapmadım'], ['miktar', 'Miktar']].map(([v, a]) => `<button class="${t.tur === v ? 'aktif' : ''}" data-is="f-tur" data-v="${v}">${a}</button>`).join('')}</div>`)}
+    ${m ? `<div class="fsat uc">${kutu('Günlük hedef', `<input type="number" id="fHedef" value="${t.hedef}" min="1" inputmode="decimal">`)}
+      ${kutu('Birim', `<input type="text" id="fBirim" value="${kac(t.birim)}" placeholder="sayfa, dk, km">`)}
+      ${kutu('+ / − adımı', `<input type="number" id="fAdim" value="${t.adim}" min="0.1" step="any" inputmode="decimal">`)}</div>` : ''}
+    ${kutu('Sıklık', `<div class="fsayac"><button data-is="f-hafta" data-v="-1" ${haf && t.haftada <= 1 ? 'disabled' : ''} aria-label="Azalt">−</button>
+      <b>${haf ? `Haftada ${t.haftada} gün` : 'Her gün'}</b><button data-is="f-hafta" data-v="1" ${!haf ? 'disabled' : ''} aria-label="Artır">+</button></div>`)}
+    <small class="fnot">${haf ? 'Hangi gün olduğu fark etmez; hafta hedefi tutarsa zincir 1 hafta uzar.' : 'Bir gün bile atlarsan zincir kırılır (mola günü hariç).'}</small>
+    ${kutu('Hatırlatma', `<div class="fsaat"><input type="time" id="fSaat" value="${t.saat || ''}">${t.saat ? `<button data-is="f-saat-sil">Genel saate dön</button>` : `<span>Boş: genel saat (${S.ayar.saat})</span>`}</div>`)}
+    ${kutu('Açıklama (isteğe bağlı)', `<input type="text" id="fAcik" value="${kac(t.aciklama || '')}" placeholder="Örn. Yatmadan önce" maxlength="80">`)}
+    ${m ? `<button class="oge fkitap" data-is="f-kitap"><div class="m">Kitap takibi<small>Okunan sayfalar Kütüphane'deki kitabına işlenir</small></div><span class="anahtar ${t.kitap ? 'acik' : ''}"></span></button>` : ''}
+    </div><div class="butonlar">
+      ${t.id ? `<button class="btn sil" data-is="f-sil">Sil</button><button class="btn" data-is="f-arsiv">Arşivle</button>` : `<button class="btn" data-is="kapat">Vazgeç</button>`}
+      <button class="btn ana" data-is="f-kaydet">Kaydet</button></div>`);
+};
+formOku = () => {
+  const t = taslak;
+  t.ad = $('#fAd').value.trim(); t.aciklama = $('#fAcik').value.trim(); t.saat = $('#fSaat').value || '';
+  if ($('#fEmoji')) t.emoji = $('#fEmoji').value.trim() || '⭐';
+  if ($('#fBirim')) { t.birim = $('#fBirim').value.trim(); t.hedef = Number($('#fHedef').value) || 1; t.adim = Number($('#fAdim').value) || 1; }
+};
+$('#sayfacik').addEventListener('click', e => {
+  const tur = e.target.closest('[data-tur]'), kis = e.target.closest('[data-kisim]');
+  if (tur) { taslak.tur = tur.dataset.tur; if (taslak.tur === 'evet') taslak.emoji = '🏃'; formCiz(); }
+  else if (kis) { formOku(); fAcikKisim = fAcikKisim === kis.dataset.kisim ? null : kis.dataset.kisim; formCiz(); }
+  else if (e.target.closest('[data-is=f-emoji],[data-is=f-renk]')) fAcikKisim = null;   // seçince pencere kapanır
+});
