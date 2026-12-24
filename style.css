@@ -502,8 +502,8 @@ textarea.metin:focus, .tarih-gir:focus { border-color: var(--vurgu); }
 
 /* Ezber ve İzle */
 .ayetler { display: flex; flex-wrap: wrap; gap: 5px; }
-.ayetler i { font-style: normal; font-size: 12px; min-width: 30px; height: 30px; padding: 0 4px; display: grid; place-items: center; border-radius: 8px; background: var(--kart2); color: var(--soluk); }
-.ayetler i.d { background: #f759ab; color: #2a0b1b; font-weight: 700; }
+.ayetler i, .ayetler button { font-style: normal; font-size: 12px; min-width: 30px; height: 30px; padding: 0 4px; display: grid; place-items: center; border-radius: 8px; background: var(--kart2); color: var(--soluk); }
+.ayetler i.d, .ayetler button.d { background: #f759ab; color: #2a0b1b; font-weight: 700; }
 .ayetler .cubuk { flex: 1; height: 10px; border-radius: 9px; background: var(--kart2); overflow: hidden; }
 .ayetler em { display: block; height: 100%; background: #f759ab; }
 .btn:disabled { opacity: .35; }
@@ -593,7 +593,7 @@ a.btn:not(.ana) { color: var(--yazi); }
 /* Ezber planı */
 .ez-bugun { font-size: 22px; font-weight: 800; margin-bottom: 12px; }
 .ez-bugun small { display: block; font-size: 14px; font-weight: 500; color: var(--soluk); }
-.ayetler i.pay { box-shadow: inset 0 0 0 2px #f759ab; color: var(--yazi); }
+.ayetler i.pay, .ayetler button.pay { box-shadow: inset 0 0 0 2px #f759ab; color: var(--yazi); }
 .ez-gun { display: grid; grid-template-columns: 82px 1fr auto; gap: 8px; align-items: baseline; padding: 8px 0; border-top: 1px solid var(--cizgi); font-size: 14px; }
 .ib-bas + .ez-gun, .ib-bas + .ez-plan { border-top: 0; }
 .ez-gun span, .ez-gun small { color: var(--soluk); font-size: 13px; }

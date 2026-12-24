@@ -1098,7 +1098,7 @@ document.addEventListener('click', e => {
   const is = el.dataset.is, h = el.dataset.id ? bul(el.dataset.id) : null;
   const k = anah(U.gun);
   if (h && h.bag === 'namaz' && (is === 'arti' || is === 'eksi')) return gunAc(h, k);   // vakit seçtir
-  const ib = ibadetTikla(is, el) ?? ezberTikla(is, el) ?? ramazanTikla(is, el) ?? bltTikla(is, el) ?? zincirTikla(is, el) ?? ydkTikla(is, el) ?? gunlukTikla(is, el) ?? ktpTikla(is, el) ?? pushTikla(is);
+  const ib = ibadetTikla(is, el) ?? ezberTikla(is, el) ?? ayTikla(is, el) ?? ramazanTikla(is, el) ?? bltTikla(is, el) ?? zincirTikla(is, el) ?? ydkTikla(is, el) ?? gunlukTikla(is, el) ?? ktpTikla(is, el) ?? pushTikla(is);
   if (ib === false) return;
   if (ib === undefined) switch (is) {
     case 'gun-geri': U.gun = gunEkle(U.gun, -1); break;
