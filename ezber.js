@@ -2,7 +2,14 @@
 /* Ezber ve İzle bölümleri. ibadet.js'ten sonra, app.js'ten ÖNCE yüklenir (yalnızca tanım). */
 
 // Hazır video listesi: { id: 'değişmeyen kimlik', ad: 'başlık', url: 'https://…' }. Açılışta kullanıcının listesine eklenir.
-const HAZIR_LISTE = [];
+const HAZIR_LISTE = [   // "Neden Mücadele Ediyoruz?" oynatma listesi (PLYAoDaYZH5bU); yeni bölüm çıkınca sona ekle
+  ['JibqddNgptc', '1. Bölüm: Adaletin Tesisi'],
+  ['x7gkLb8dY84', '2. Bölüm: Hakikati Korumak'],
+  ['rWc5bbimjEk', '3. Bölüm: Kula Kulluğu Bitirmek'],
+  ['PGFNw0RIhn0', '4. Bölüm: Ümmetin Uyanışı'],
+  ['1RXcJMj4Y3c', '5. Bölüm: İslam Medeniyeti'],
+  ['yNYeCxVGEPQ', '6. Bölüm: İdeolojiler ve Cahiliye'],
+].map(([y, ad]) => ({ id: 'yt-' + y, ad: 'Neden Mücadele Ediyoruz? · ' + ad, url: 'https://www.youtube.com/watch?v=' + y }));
 
 // [ad, parça sayısı, yaklaşık kelime, parça adı (yoksa âyet)]: kelime sayısı yalnızca günlere bölmek için
 const SURELER = [['Fâtiha', 7, 29], ['Fîl', 5, 23], ['Kureyş', 4, 17], ['Mâûn', 7, 25], ['Kevser', 3, 10], ['Kâfirûn', 6, 26], ['Nasr', 3, 19], ['Tebbet', 5, 23],
@@ -236,7 +243,7 @@ function izleHatirlat(b) {
   bildirimGoster('🎬 Bu haftanın videosu', `Bunu izlemen gerekiyor: ${o.ad}`, 'izle', 'izle');
 }
 function hazirListeyiEkle() {
-  const z = S.izle, var_ = new Set([...z.liste.map(v => v.id), ...z.silinen]), yeni = HAZIR_LISTE.filter(v => !var_.has(v.id));
+  const z = S.izle, var_ = new Set([...z.liste.map(v => v.id), ...z.silinen]), yeni = HAZIR_LISTE.filter(v => !var_.has(v.id) && !z.liste.some(x => x.url.includes(v.id.slice(3))));
   if (yeni.length) { z.liste.push(...yeni.map(v => ({ ...v, izlendi: null }))); kaydet(); }
 }
 const izleBag = (v, ic) => `<a class="btn ana" href="${kac(v.url)}" target="_blank" rel="noopener">${ic}</a>`;

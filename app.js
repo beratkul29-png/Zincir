@@ -892,14 +892,14 @@ function ayarlarSayfasi() {
 
   <h2>Hatırlatıcı</h2>
   <div class="grup">
-    <button class="oge" data-is="hat-kur"><div class="m">⏰ Hatırlatmaları kur<small>Bildirim izni, deneme ve telefon takvimi tek yerde</small></div><span class="ok">›</span></button>
+    <button class="oge" data-is="hat-kur"><div class="m">⏰ Hatırlatmaları kur<small>${hatKurulu() ? '✓ Kurulu' : pshDurum() === 'bekliyor' ? 'Son adım bekleniyor' : 'Henüz tam kurulu değil, buradan kur'} · izin, deneme ve telefon takvimi tek yerde</small></div><span class="ok">›</span></button>
     <label class="oge"><div class="m">Genel hatırlatma saati<small>Kendi saati olmayan alışkanlıklar için</small></div>
       <input type="time" id="saat" value="${S.ayar.saat}"></label>
     <button class="oge" data-is="bildirim"><div class="m">Bildirim gönder<small>${izin === 'denied' ? 'Bildirim izni engellenmiş: telefon ayarlarından aç' : izin === 'yok' ? 'Bu tarayıcı bildirim desteklemiyor' : 'Uygulama açıkken / arka planda (telefon izin verirse)'}</small></div>
       <span class="anahtar ${S.ayar.bildirim && izin === 'granted' ? 'acik' : ''}"></span></button>
     <button class="oge" data-is="takvim"><div class="m">📅 Telefon takvimine hatırlatıcı ekle<small>En garantili yol: takvim uygulaması her saatinde çalar</small></div><span class="ok">›</span></button>
   </div>
-  <p class="not">Web uygulamaları telefon kapalıyken kendi kendine bildirim atamaz; takvim hatırlatıcısı bunu garanti eder. Saat veya gün değiştirirsen takvim dosyasını yeniden ekle.</p>
+  <p class="not">Uygulama kapalıyken de haber vermesi için "Hatırlatmaları kur" içindeki "Kapalıyken bildirim" adımını ya da telefon takvimini kullan. Takvim kullanıyorsan saat veya gün değiştirince yeniden ekle.</p>
 
   <h2>Yedekleme</h2>
   <div class="grup">

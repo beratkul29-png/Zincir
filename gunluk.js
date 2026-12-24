@@ -150,12 +150,12 @@ const bildirimAcik = () => S.ayar.bildirim && 'Notification' in window && Notifi
 const hatSaatleri = () => [...new Set([...aktifler().map(hSaat), ...(aktifler().length ? [] : [S.ayar.saat]), ...(S.ibadet.orucHat === false ? [] : [S.ibadet.orucSaat])])].sort();
 const takvimde = s => (S.ayar.takvimSaat || []).includes(s);
 function hatUyari() {
-  if (!aktifler().length || (bildirimAcik() && (pshDurum() === 'acik' || (pshDurum() === 'yok' && hatSaatleri().every(takvimde))))) return '';
-  if (pshDurum() === 'bekliyor') return '';
+  // İlk kurulum daveti Bugün'de çıkmaz (kullanıcı isteği), Ayarlar'da durur; burada yalnız çalışırken bozulan bildirim yazılır
+  if (!aktifler().length) return '';
   if (['degisti', 'sustu'].includes(pshDurum())) return `<div class="uyari">🔔 <span><b>Kapalıyken bildirim durdu.</b> ${PSH_YAZI[pshDurum()]}</span><button data-is="psh-ac">Düzelt</button></div>`;
-  if (S.ayar.hatSor && gunFarki(coz(S.ayar.hatSor), bugun()) < 7) return '';
-  return `<div class="uyari">⏰ <span><b>Hatırlatmaların tam kurulu değil.</b> Bir kez kur, telefonun kendisi çalsın.</span><button data-is="hat-kur">Kur</button></div>`;
+  return '';
 }
+const hatKurulu = () => bildirimAcik() && (pshDurum() === 'acik' || (pshDurum() === 'yok' && hatSaatleri().every(takvimde)));
 // Adres çubuğuna alışkanlık adı yazılmaz, yalnız saat gider
 function takvimBagi(saat) {
   let d = bugun(); if (saat <= simdiSaat()) d = gunEkle(d, 1);
@@ -187,7 +187,7 @@ function gunlukTikla(is, el) {
     case 'gorev-gec': S.gorevGec[v] = anah(bugun()); kaydet(); return true;
     case 'git-gorev': U.sayfa = 'gelisim'; U.gGor = 'hedef'; window.scrollTo(0, 0); return true;
     case 'graf-gec': S.ayar.grafik = cizgiMi() ? 'sutun' : 'cizgi'; kaydet(); return true;
-    case 'hat-kur': S.ayar.hatSor = anah(bugun()); kaydet(); hatKur(); return false;
+    case 'hat-kur': hatKur(); return false;
     case 'hat-izin': bildirimDegistir().then(hatKur); return false;
     case 'hat-dene': bildirimGoster('Gelişim 🌱', 'Deneme bildirimi: hatırlatmaların böyle gelecek.', 'deneme').then(ok => tost(ok ? 'Gönderildi, bildirim çubuğuna bak' : 'Bildirim gösterilemedi, telefon ayarlarından izni kontrol et')); return false;
     case 'hat-takvim': S.ayar.takvimSaat = [...new Set([...(S.ayar.takvimSaat || []), v])]; kaydet(); setTimeout(hatKur, 400); return false;
