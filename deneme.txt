@@ -1,0 +1,68 @@
+OK   kurulum 
+Starting: Intent { cmp=app.gelisim/.Ana }
+Status: ok
+LaunchState: COLD
+Activity: app.gelisim/.Ana
+TotalTime: 1600
+WaitTime: 1626
+Complete
+OK   telefon tarayıcısı Mozilla/5.0 (Linux; Android 11; sdk_gphone_x86_64 Build/RSR1.240422.006; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/83.0.4103.106 Mobile Safari/537.36
+OK   internetsiz açıldı 
+OK   eski kayıt kartı 
+OK   service worker yok 
+4
+OK   işaretleme 
+OK   kart kalktı 
+OK   okunabilir hata yok 
+OK   geri: Bugün bugun
+OK   geri: pencere kapanır 
+OK   geri: Bugün'den çıkar     mResumedActivity: ActivityRecord{882f2f u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t8}
+OK   yedek dosyası total 8
+-rwx------ 1 u0_a160 u0_a160 2953 2026-12-30 11:41 gelisim-yedek-2026-12-30.json
+OK   yedek içeriği 
+OK   paylaşım penceresi     mResumedActivity: ActivityRecord{3599991 u0 android/com.android.internal.app.ChooserActivity t9}
+OK   dosya seçici     mResumedActivity: ActivityRecord{ef8a3cf u0 com.google.android.documentsui/com.android.documentsui.picker.PickActivity t9}
+  dokunuş 0 assword="false" selected="false" bounds="[198,665][798,724]" le.android.documentsui/com.android.documentsui.picker.PickActivity t9}
+  dokunuş 1 assword="false" selected="false" bounds="[198,665][798,724]" le.android.documentsui/com.android.documentsui.picker.PickActivity t9}
+  dokunuş 2 assword="false" selected="false" bounds="[198,665][798,724]"     mResumedActivity: ActivityRecord{6e7942d u0 app.gelisim/.Ana t9}
+12-30 11:40:54.854  2853  2867 W JavaBinder: BinderProxy is being destroyed but the application did not call unlinkToDeath to unlink all of its death recipients beforehand.  Releasing leaked death recipient: cvg
+12-30 11:40:55.169  1375  1959 W MDM     : Caused by: java.lang.SecurityException: Neither user 10122 nor current process has android.permission.MANAGE_DEVICE_ADMINS.
+12-30 11:40:57.918   493   533 I ActivityTaskManager: Displayed app.gelisim/.Ana: +1s600ms
+12-30 11:41:01.299  1375  3338 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 1056768)
+12-30 11:41:01.375  1375  2480 W MDM     : Caused by: java.lang.SecurityException: Neither user 10122 nor current process has android.permission.MANAGE_DEVICE_ADMINS.
+12-30 11:41:05.676  1375  2480 W MDM     : Caused by: java.lang.SecurityException: Neither user 10122 nor current process has android.permission.MANAGE_DEVICE_ADMINS.
+12-30 11:41:08.445   493  2375 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=app.gelisim/.Ana} from uid 2000
+12-30 11:41:12.579   493  1007 I ActivityTaskManager: START u0 {act=android.intent.action.CHOOSER flg=0x1 cmp=android/com.android.internal.app.ChooserActivity clip={text/uri-list {...}} (has extras)} from uid 10167
+12-30 11:41:13.260   493   533 I ActivityTaskManager: Displayed android/com.android.internal.app.ChooserActivity: +551ms
+12-30 11:41:17.722   493  2024 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=app.gelisim/.Ana} from uid 2000
+12-30 11:41:19.357   493   633 I ActivityTaskManager: START u0 {act=android.intent.action.OPEN_DOCUMENT cat=[android.intent.category.OPENABLE] typ=*/* cmp=com.google.android.documentsui/com.android.documentsui.picker.PickActivity} from uid 10167
+12-30 11:41:20.755   493   533 I ActivityTaskManager: Displayed com.google.android.documentsui/com.android.documentsui.picker.PickActivity: +1s360ms
+OK   yedekten geri yükleme 
+1
+OK   PDF: eski WebView uyarısı Kitap açılamadı. Kaldırıp yeniden indirmeyi dene.
+
+Olmazsa Play Store’dan “Andro
+OK   geri: okuyucu kapanır 
+OK   bildirim izni 
+OK   açılış bildirimi android.title=String (Hatırlatıcı açık 🌱)
+          android.text=String (Her alışkanlığın saati geldiğinde yapılmamışsa haber vereceğim.)
+          android.title=String (Wi‑Fi will turn on automatically)
+          android.text=String (When you're near a high quality saved network)
+          android.title=String (Serial console enabled)
+          android.text=String (Performance is impacted. To dis
+OK   alarm kuruldu 11:44 tag=*walarm*:app.gelisim.SAAT
+      type=0 expectedWhenElapsed=+2m8s193ms expectedMaxWhenElapsed=+2m8s193ms whenElapsed=+2m8s193ms maxWhenElapsed=+2m8s193ms when=2026-12-30 11:44:00.000
+      window=0 repeatInterval=0 count=0 flags=0x5
+      operation=PendingIntent{11f565e: PendingIntentRecord{15c9a3f app.gelisim broadcastIntent}}
+OK   uygulama kapalı 
+OK   kapalıyken hatırlatma geldi 11:44:00 android.title=String (🏃 Spor zamanı ⏰)
+          android.text=String (Az olsun, her gün olsun.)
+          android.title=String (Wi‑Fi will turn on automatically)
+          android.text=String (When you're near a high quality saved network)
+          android.title=String (Serial console enabled)
+          android.text=String (Performance is impacted. To disable, check bootloader.)
+OK   kayıtlar duruyor 
+OK   bildirim yinelenmez {"gun":"2026-12-30","ids":["sp"]}
+OK   telefon yeniden başlayınca alarm duruyor tag=*walarm*:app.gelisim.SAAT
+OK   çökme yok 
+SONUÇ: hepsi tamam
