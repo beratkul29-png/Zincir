@@ -4,6 +4,9 @@ on:
   push:
     branches: [apk]
   workflow_dispatch:
+concurrency:
+  group: apk
+  cancel-in-progress: true
 permissions:
   contents: write
 jobs:
@@ -22,17 +25,21 @@ jobs:
           python3 -X utf8 android/imzala.py android/cikti/gelisim-imzasiz.apk /tmp/deneme.apk /tmp/anahtar
           BT=$(ls -d $ANDROID_HOME/build-tools/3[4-9]* | sort -V | tail -1); $BT/apksigner verify -v --min-sdk-version 26 /tmp/deneme.apk 2>&1 | tee -a /tmp/c/derleme.txt
       - name: Sanal telefon
+        timeout-minutes: 14
         run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
-          SM=$ANDROID_HOME/cmdline-tools/latest/bin; yes | $SM/sdkmanager "emulator" "platform-tools" "system-images;android-34;google_apis;x86_64" > /dev/null
-          echo no | $SM/avdmanager create avd -n t -k "system-images;android-34;google_apis;x86_64" -d pixel_5
-          nohup $ANDROID_HOME/emulator/emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 > /tmp/emu.txt 2>&1 &
-          export PATH=$PATH:$ANDROID_HOME/platform-tools; adb wait-for-device
-          timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed)" = 1 ]; do sleep 2; done'; sleep 8
-          adb root; sleep 3; adb wait-for-device; adb shell settings put global window_animation_scale 0
-          python3 -X utf8 android/dene.py /tmp/deneme.apk 2>&1 | tee /tmp/c/deneme.txt
+          exec > >(tee /tmp/c/telefon.txt) 2>&1; adim() { echo "$(date +%T) $*"; }
+          sudo chmod 666 /dev/kvm; ls -l /dev/kvm; df -h / | tail -1
+          SM=$ANDROID_HOME/cmdline-tools/latest/bin; export PATH=$PATH:$ANDROID_HOME/platform-tools
+          adim kurulum; (yes || true) | timeout 240 $SM/sdkmanager "emulator" "platform-tools" "system-images;android-34;google_apis;x86_64" > /tmp/sdk.txt 2>&1 || tail -5 /tmp/sdk.txt
+          adim avd; echo no | timeout 60 $SM/avdmanager create avd -n t -k "system-images;android-34;google_apis;x86_64" -d pixel_5 2>&1 | tail -2
+          adim aciliyor; adb start-server < /dev/null > /dev/null 2>&1
+          nohup $ANDROID_HOME/emulator/emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 < /dev/null > /tmp/c/emu.txt 2>&1 &
+          timeout 240 bash -c 'until [ "$(timeout 10 adb shell getprop sys.boot_completed 2>/dev/null)" = 1 ]; do sleep 2; done' || { adim acilmadi; tail -30 /tmp/c/emu.txt; exit 1; }
+          sleep 8; adim acildi; timeout 30 adb root; sleep 3; timeout 60 adb wait-for-device; timeout 20 adb shell settings put global window_animation_scale 0
+          adim deneme; timeout 480 python3 -X utf8 android/dene.py /tmp/deneme.apk < /dev/null > /tmp/c/deneme.txt 2>&1 || adim "deneme cikis $?"
+          cat /tmp/c/deneme.txt; adim bitti; adb emu kill || true
       - name: Sonucu yaz
         if: always()
         run: |
           cp android/cikti/foto/* /tmp/c/foto/ 2>/dev/null || true; cd /tmp/c; git init -q -b apk-cikti; git config user.name apk; git config user.email apk@users.noreply.github.com
-          git add -A; git commit -qm "derleme ${GITHUB_SHA::7}"; git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" apk-cikti
+          git add -A; git commit -qm "derleme $GITHUB_SHA"; git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" apk-cikti
