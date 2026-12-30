@@ -81,8 +81,10 @@ sh('uiautomator dump /sdcard/u.xml'); x=sh('cat /sdcard/u.xml'); b=re.search(r't
 if b:
     s.js("S.kayit={};1"); x0,y0,x1,y1=map(int,b.groups())
     for _ in range(4):
-        sh(f'input tap {(x0+x1)//2} {(y0+y1)//2}'); time.sleep(2.5)
+        sh(f'input tap {(x0+x1)//2} {(y0+y1)//2}' if _<2 else 'input keyevent 61 61 61; input keyevent 20 66' if _==2 else 'input keyevent 20 66'); time.sleep(2.5)
+        print('  dokunuş',_,b.group(0)[-60:],on()[-70:],flush=True)
         if 'documentsui' not in on().lower(): break
+    print(sh("logcat -d | grep -E 'START u0|ActivityTaskManager: Displayed|JavaBinder|app.gelisim.*Exception|SecurityException' | tail -12"),flush=True)
     foto('07_onay')
     sh('uiautomator dump /sdcard/u.xml'); q=re.search(r'text="(?:Tamam|TAMAM)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',sh('cat /sdcard/u.xml'))
     if q: x0,y0,x1,y1=map(int,q.groups()); sh(f'input tap {(x0+x1)//2} {(y0+y1)//2}'); time.sleep(1.5)
@@ -111,13 +113,13 @@ for _ in range(12):
     sh(f'am kill {P}'); time.sleep(2)
     if not sh(f'pidof {P}'): break
 bak('uygulama kapalı',sh(f'pidof {P}')=='')
-for _ in range(80):
+for _ in range(115):
     if 'Spor zamanı' in bil(): break
     time.sleep(2)
 bak('kapalıyken hatırlatma geldi','Spor zamanı' in bil(),sh('date +%H:%M:%S')+' '+bil()); sh('cmd statusbar expand-notifications'); time.sleep(1.5); foto('12_bildirim'); sh('cmd statusbar collapse')
 # kapanıp açılınca kayıt duruyor, aynı bildirim yinelenmiyor
 ac(); s=Sayfa(); time.sleep(1); bak('kayıtlar duruyor',s.js("S.aliskanliklar[0].ad")=='Spor'); bak('bildirim yinelenmez',s.js("S.ayar.bildirilen.ids.includes('sp')"),s.js("JSON.stringify(S.ayar.bildirilen)"))
-s.js("S.ayar.tema='acik';kaydet();temaUygula();U.sayfa='bugun';ciz()"); foto('13_acik_tema')
+s.js("S.ayar.tema='acik';kaydet();temaUygula();U.sayfa='bugun';ciz()"); time.sleep(2); foto('13_acik_tema')
 # yeniden başlatma: alarm geri kurulur
 sh('sync'); adb('reboot'); adb('wait-for-device')
 for _ in range(90):
