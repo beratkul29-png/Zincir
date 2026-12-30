@@ -1272,8 +1272,14 @@ document.addEventListener('change', e => {
   if (e.target.id === 'orSaat') { S.ibadet.orucSaat = e.target.value || '21:00'; kaydet(); }
   if (e.target.id === 'izSaat') { S.izle.saat = e.target.value || '20:00'; kaydet(); }
   if (e.target.id === 'saat') { S.ayar.saat = e.target.value || '21:00'; kaydet(); tost(`Hatırlatma ${S.ayar.saat}`); }
-  if (e.target.id === 'iceAl' && e.target.files[0]) yedekYukle(e.target.files[0]);
 });
+// Dosya seçiciden dönünce sayfa yeniden çizilebilir ve eski alan sayfadan düşer; seçim bu yüzden alanın kendisinden dinlenir
+let dosyaAlani = null;
+document.addEventListener('click', e => {
+  const f = e.target; if (f.tagName !== 'INPUT' || f.type !== 'file') return;
+  dosyaAlani = f;
+  f.onchange = () => { const d = f.files[0]; if (d) (f.id === 'iceAl' ? yedekYukle : ktpEkle)(d); };
+}, true);
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && !$('#perde').hidden) sayfacikKapat();
   if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset.is === 'kart-ac') { e.preventDefault(); e.target.click(); }

@@ -79,7 +79,11 @@ m=re.search(r'type=statusBars.*?frame=\[\d+,\d+\]\[\d+,(\d+)\]',sh('dumpsys wind
 sh(f'input tap {int(o[0])} {int(o[1])+ust}'); time.sleep(3); foto('06_dosya_sec'); bak('dosya seçici','documentsui' in on().lower(),on())
 sh('uiautomator dump /sdcard/u.xml'); x=sh('cat /sdcard/u.xml'); b=re.search(r'text="gelisim-yedek[^"]*"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x)
 if b:
-    s.js("S.kayit={};1"); x0,y0,x1,y1=map(int,b.groups()); sh(f'input tap {(x0+x1)//2} {(y0+y1)//2}'); time.sleep(2.5); foto('07_onay')
+    s.js("S.kayit={};1"); x0,y0,x1,y1=map(int,b.groups())
+    for _ in range(4):
+        sh(f'input tap {(x0+x1)//2} {(y0+y1)//2}'); time.sleep(2.5)
+        if 'documentsui' not in on().lower(): break
+    foto('07_onay')
     sh('uiautomator dump /sdcard/u.xml'); q=re.search(r'text="(?:Tamam|TAMAM)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',sh('cat /sdcard/u.xml'))
     if q: x0,y0,x1,y1=map(int,q.groups()); sh(f'input tap {(x0+x1)//2} {(y0+y1)//2}'); time.sleep(1.5)
     bak('yedekten geri yükleme',s.js("Object.keys(S.kayit.sp||{}).length")==1)
@@ -89,7 +93,8 @@ pdf=b'%PDF-1.4\n'; yer=[]
 for n,g in enumerate([b'<</Type/Catalog/Pages 2 0 R>>',b'<</Type/Pages/Kids[3 0 R]/Count 1>>',b'<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 400]/Contents 4 0 R/Resources<</Font<</F 5 0 R>>>>>>',b'<</Length 41>>stream\nBT /F 28 Tf 40 200 Td (Deneme kitabi) Tj ET\nendstream',b'<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>'],1): yer.append(len(pdf)); pdf+=b'%d 0 obj'%n+g+b'endobj\n'
 xr=len(pdf); pdf+=b'xref\n0 6\n0000000000 65535 f \n'+b''.join(b'%010d 00000 n \n'%y for y in yer)+b'trailer<</Size 6/Root 1 0 R>>\nstartxref\n%d\n%%%%EOF'%xr
 print(s.js(f"const b=Uint8Array.from(atob('{base64.b64encode(pdf).decode()}'),c=>c.charCodeAt(0));await ktpEkle(new File([b],'Deneme.pdf'));S.okMod[S.pdfler[0].id]={{m:'sepya',sor:false}};await ktpAc(S.pdfler[0]);await new Promise(r=>setTimeout(r,2500));return 1")); foto('08_kitap')
-bak('PDF açıldı',s.js("$('#okAlan canvas')?1:0")==1,s.js("$('#okAlan').innerText.slice(0,80)")); sh('input keyevent 4'); time.sleep(1); bak('geri: okuyucu kapanır',s.js("$('#okuyucu').hidden"))
+yeni=s.js('typeof structuredClone')=='function'      # 2022 öncesi WebView kitap açamaz, uyarı yazar
+bak('PDF açıldı' if yeni else 'PDF: eski WebView uyarısı',s.js("$('#okAlan').innerText.includes('WebView')") if not yeni else s.js("$('#okAlan canvas')?1:0")==1,s.js("$('#okAlan').innerText.slice(0,80)")); sh('input keyevent 4'); time.sleep(1); bak('geri: okuyucu kapanır',s.js("$('#okuyucu').hidden"))
 # bildirim izni (gerçek pencereden) ve kapalıyken hatırlatma
 s.js("U.sayfa='ayarlar';ciz();hatKur()"); foto('09_hat'); s.js("document.querySelector('[data-is=hat-izin]').click()"); time.sleep(2); foto('10_izin')
 sh('uiautomator dump /sdcard/u.xml'); q=re.search(r'permission_allow_button"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',sh('cat /sdcard/u.xml'))
@@ -99,9 +104,13 @@ bil=lambda: sh("dumpsys notification --noredact | grep -E 'android.(title|text)=
 bak('açılış bildirimi','Hatırlatıcı açık' in bil(),bil()); sh('service call notification 1')
 def saat(dk): return sh(f"date -d @$(($(date +%s)+{dk*60})) +%H:%M")
 def kur(ad):
-    hd=saat(2); s.js(f"sayfacikKapat();S.aliskanliklar=S.aliskanliklar.filter(h=>h.id==='sp');S.aliskanliklar[0].ad='{ad}';S.kayit={{}};S.aliskanliklar[0].saat='{hd}';S.ayar.bildirilen=null;S.ibadet.orucHat=false;kaydet();1"); return hd
+    hd=saat(3); s.js(f"sayfacikKapat();S.aliskanliklar=S.aliskanliklar.filter(h=>h.id==='sp');S.aliskanliklar[0].ad='{ad}';S.kayit={{}};S.aliskanliklar[0].saat='{hd}';S.ayar.bildirilen=null;S.ibadet.orucHat=false;kaydet();1"); return hd
 hd=kur('Spor'); a=sh(f"dumpsys alarm | grep -A3 'app.gelisim.SAAT' | head -8"); bak('alarm kuruldu','app.gelisim' in a,hd+' '+a)
-sh('input keyevent 3'); time.sleep(1); sh(f'am kill {P}'); time.sleep(1); bak('uygulama kapalı',sh(f'pidof {P}')=='')
+sh('input keyevent 3'); time.sleep(1); 
+for _ in range(12):
+    sh(f'am kill {P}'); time.sleep(2)
+    if not sh(f'pidof {P}'): break
+bak('uygulama kapalı',sh(f'pidof {P}')=='')
 for _ in range(80):
     if 'Spor zamanı' in bil(): break
     time.sleep(2)

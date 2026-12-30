@@ -106,7 +106,7 @@ async function ktpAc(b) {
     const n = b.son || pdf.numPages;
     ok = { b, pdf, n, sf: Math.min(n, S.okuma[b.id] || 1), zum: 1, metin: !!b.metin && S.ayar.okMetin !== false, is: 0 };
     ok.bas = ok.sf; okCiz();
-  } catch (h) { const a = $('#okAlan'); if (a) a.innerHTML = '<p class="ok-bekle">Kitap açılamadı. Kaldırıp yeniden indirmeyi dene.</p>'; }
+  } catch (h) { const a = $('#okAlan'); if (a) a.innerHTML = '<p class="ok-bekle">Kitap açılamadı. Kaldırıp yeniden indirmeyi dene.' + (window.APK ? '<br><br>Olmazsa Play Store’dan “Android System WebView” uygulamasını güncelle.' : '') + '</p>'; }
 }
 async function okCiz() {
   const o = ok, no = ++o.is, alan = $('#okAlan');
@@ -223,6 +223,5 @@ function ktpTikla(is, el) {
 function ktpBaslat() {
   ktpTara();
   window.addEventListener('popstate', () => { if (!$('#okuyucu').hidden) { sayfacikKapat(); okKapat(); } });
-  document.addEventListener('change', e => { if (e.target.id === 'ktpDosya' && e.target.files[0]) ktpEkle(e.target.files[0]); });
   kaydirKur($('#okuyucu'), yon => okIleri(yon));
 }

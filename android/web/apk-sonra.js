@@ -33,5 +33,5 @@ document.addEventListener('click', e => {
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && $('.adimlar [data-apk]')) hatKur(); });      // ayardan dönünce
 document.head.insertAdjacentHTML('beforeend', '<style>[data-is=yukle]{display:none!important}.apk-tasi{flex-direction:column;align-items:stretch!important;gap:12px}.apk-tasi .butonlar{margin:0}.apk-tasi button.btn{background:var(--kart2);color:var(--yazi,inherit)}.apk-tasi label.btn{display:flex;align-items:center;justify-content:center;cursor:pointer}</style>');
 // Durum çubuğu temanın rengini alsın
-{ const m = $('meta[name="theme-color"]'), ver = () => APK.renk(m.content, m.content.toLowerCase() === '#f6f4fb'); new MutationObserver(ver).observe(m, { attributes: true }); ver(); }
+{ const m = $('meta[name="theme-color"]'), acikMi = r => [1, 3, 5].reduce((a, i, n) => a + parseInt(r.slice(i, i + 2), 16) * [.3, .59, .11][n], 0) > 150, ver = () => APK.renk(m.content, acikMi(m.content)); new MutationObserver(ver).observe(m, { attributes: true }); ver(); }
 ciz();
