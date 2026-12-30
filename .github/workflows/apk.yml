@@ -36,7 +36,7 @@ jobs:
           nohup $ANDROID_HOME/emulator/emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 < /dev/null > /tmp/c/emu.txt 2>&1 &
           sleep 5; pgrep -f "avd t" > /dev/null || { cat /tmp/c/emu.txt; exit 1; }
           timeout 240 bash -c 'until [ "$(timeout 10 adb shell getprop sys.boot_completed 2>/dev/null)" = 1 ]; do sleep 2; done' || { adim acilmadi; tail -30 /tmp/c/emu.txt; exit 1; }
-          sleep 8; adim acildi; timeout 30 adb root; sleep 3; timeout 60 adb wait-for-device; timeout 20 adb shell settings put global window_animation_scale 0
+          sleep 8; adim acildi; timeout 20 adb shell settings put global window_animation_scale 0 || true
           adim deneme; timeout 480 python3 -X utf8 android/dene.py /tmp/deneme.apk < /dev/null > /tmp/c/deneme.txt 2>&1 || adim "deneme cikis $?"
           cat /tmp/c/deneme.txt; adim bitti; adb emu kill || true
       - name: Sonucu yaz
