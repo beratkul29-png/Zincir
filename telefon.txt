@@ -1,0 +1,77 @@
+crw-rw-rw- 1 root kvm 10, 232 Dec 30 11:37 /dev/kvm
+/dev/root       145G   59G   86G  41% /
+11:39:23 kurulum
+yes: standard output: Broken pipe
+11:39:59 avd
+Loading local repository...                                                     [=========                              ] 25% Loading local repository...       Auto-selecting single ABI x86_64
+11:40:00 aciliyor
+11:40:44 acildi
+11:40:45 deneme
+OK   kurulum 
+Starting: Intent { cmp=app.gelisim/.Ana }
+Status: ok
+LaunchState: COLD
+Activity: app.gelisim/.Ana
+TotalTime: 7728
+WaitTime: 7841
+Complete
+OK   telefon tarayıcısı Mozilla/5.0 (Linux; Android 14; sdk_gphone64_x86_64 Build/UE1A.230829.050; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/113.0.5672.136 Mobile Safari/537.36
+OK   internetsiz açıldı 
+OK   eski kayıt kartı 
+OK   service worker yok 
+4
+OK   işaretleme 
+OK   kart kalktı 
+OK   okunabilir hata yok Segmentation fault
+OK   geri: Bugün bugun
+OK   geri: pencere kapanır 
+OK   geri: Bugün'den çıkar       topResumedActivity=ActivityRecord{73c4635 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t7}
+OK   yedek dosyası total 8
+-rwxrwx--- 1 u0_a172 media_rw 2953 2026-12-30 11:41 gelisim-yedek-2026-12-30.json
+OK   yedek içeriği 
+OK   paylaşım penceresi     topResumedActivity=ActivityRecord{a184d6d u0 com.android.intentresolver/.ChooserActivity t8}
+OK   dosya seçici     topResumedActivity=ActivityRecord{a9a585d u0 com.google.android.documentsui/com.android.documentsui.picker.PickActivity t8}
+  dokunuş 0 assword="false" selected="false" bounds="[198,607][798,666]"     topResumedActivity=ActivityRecord{398c949 u0 app.gelisim/.Ana t8}
+12-30 11:40:49.929   522  2317 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=app.gelisim/.Ana} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+12-30 11:40:57.734   522   541 I ActivityTaskManager: Displayed app.gelisim/.Ana for user 0: +7s728ms
+12-30 11:41:02.145  1663  3140 W AiAiAutofill: java.lang.SecurityException: caller is not user's Augmented Autofill Service
+12-30 11:41:03.181   522   534 W JavaBinder: BinderProxy is being destroyed but the application did not call unlinkToDeath to unlink all of its death recipients beforehand.  Releasing leaked death recipient: com.android.server.am.ActivityManagerService$14
+12-30 11:41:17.079  1474  2698 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 1056768)
+12-30 11:41:20.743   522  1824 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=app.gelisim/.Ana} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=2
+12-30 11:41:26.323   522  2295 I ActivityTaskManager: START u0 {act=android.intent.action.CHOOSER flg=0x1 cmp=com.android.intentresolver/.ChooserActivity clip={text/uri-list hasLabel(29) {U(content)}} (has extras)} with LAUNCH_MULTIPLE from uid 10192 (BAL_ALLOW_VISIBLE_WINDOW) result code=0
+12-30 11:41:27.238   522   541 I ActivityTaskManager: Displayed com.android.intentresolver/.ChooserActivity for user 0: +943ms
+12-30 11:41:32.621   522  2194 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=app.gelisim/.Ana} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-30 11:41:34.320   522  1791 I ActivityTaskManager: START u0 {act=android.intent.action.OPEN_DOCUMENT cat=[android.intent.category.OPENABLE] typ=*/* cmp=com.google.android.documentsui/com.android.documentsui.picker.PickActivity} with LAUNCH_MULTIPLE from uid 10192 (BAL_ALLOW_VISIBLE_WINDOW) result code=0
+12-30 11:41:35.768   522   541 I ActivityTaskManager: Displayed com.google.android.documentsui/com.android.documentsui.picker.PickActivity for user 0: +1s429ms
+OK   yedekten geri yükleme 
+1
+OK   PDF açıldı 
+OK   geri: okuyucu kapanır 
+OK   bildirim izni 
+OK   açılış bildirimi android.title=String (Hatırlatıcı açık 🌱)
+                android.text=String (Her alışkanlığın saati geldiğinde yapılmamışsa haber vereceğim.)
+                android.title=String (Wi‑Fi will turn on automatically)
+                android.text=String (When you're near a high quality saved network)
+                android.title=String (Serial console enabled)
+                android.text=String (P
+OK   alarm kuruldu 11:45 tag=*walarm*:app.gelisim.SAAT
+      type=RTC_WAKEUP origWhen=2026-12-30 11:45:00.000 window=0 exactAllowReason=policy_permission repeatInterval=0 count=0 flags=0x5
+      policyWhenElapsed: requester=+2m51s144ms app_standby=-470ms device_idle=-- battery_saver=-470ms tare=-470ms
+      whenElapsed=+2m51s144ms maxWhenElapsed=+2m51s144ms
+--
+          type=RTC_WAKEUP tag=*walarm*:app.gelisim.SAAT 
+OK   uygulama kapalı 
+OK   kapalıyken hatırlatma geldi 11:45:01 android.title=String (🏃 Spor zamanı ⏰)
+                android.text=String (Az olsun, her gün olsun.)
+                android.title=String (Wi‑Fi will turn on automatically)
+                android.text=String (When you're near a high quality saved network)
+                android.title=String (Serial console enabled)
+                android.text=String (Performance is impacted. To disabl
+OK   kayıtlar duruyor 
+OK   bildirim yinelenmez {"gun":"2026-12-30","ids":["sp"]}
+OK   telefon yeniden başlayınca alarm duruyor tag=*walarm*:app.gelisim.SAAT
+OK   çökme yok 
+SONUÇ: hepsi tamam
+11:45:57 bitti
+OK: killing emulator, bye bye
+OK
