@@ -1,0 +1,53 @@
+OK   kurulum 
+Starting: Intent { cmp=app.gelisim/.Ana }
+Status: ok
+LaunchState: COLD
+Activity: app.gelisim/.Ana
+TotalTime: 4386
+WaitTime: 4399
+Complete
+OK   telefon tarayıcısı Mozilla/5.0 (Linux; Android 14; sdk_gphone64_x86_64 Build/UE1A.230829.050; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/113.0.5672.136 Mobile Safari/537.36
+OK   internetsiz açıldı 
+OK   eski kayıt kartı 
+OK   service worker yok 
+4
+OK   işaretleme 
+OK   kart kalktı 
+OK   okunabilir hata yok Segmentation fault
+OK   geri: Bugün bugun
+OK   geri: pencere kapanır 
+OK   geri: Bugün'den çıkar       topResumedActivity=ActivityRecord{33af72d u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t7}
+OK   yedek dosyası total 8
+-rwxrwx--- 1 u0_a188 media_rw 2953 2026-12-30 11:24 gelisim-yedek-2026-12-30.json
+OK   yedek içeriği 
+OK   paylaşım penceresi     topResumedActivity=ActivityRecord{93c16e4 u0 com.android.intentresolver/.ChooserActivity t8}
+OK   dosya seçici     topResumedActivity=ActivityRecord{701a5f3 u0 com.google.android.documentsui/com.android.documentsui.picker.PickActivity t8}
+HATA yedekten geri yükleme 
+1
+OK   PDF açıldı 
+OK   geri: okuyucu kapanır 
+OK   bildirim izni 
+OK   açılış bildirimi android.title=String (Hatırlatıcı açık 🌱)
+                android.text=String (Her alışkanlığın saati geldiğinde yapılmamışsa haber vereceğim.)
+                android.title=String (Wi‑Fi will turn on automatically)
+                android.text=String (When you're near a high quality saved network)
+                android.title=String (Serial console enabled)
+                android.text=String (P
+OK   alarm kuruldu 11:27 tag=*walarm*:app.gelisim.SAAT
+      type=RTC_WAKEUP origWhen=2026-12-30 11:27:00.000 window=0 exactAllowReason=policy_permission repeatInterval=0 count=0 flags=0x5
+      policyWhenElapsed: requester=+1m55s330ms app_standby=-424ms device_idle=-- battery_saver=-424ms tare=-424ms
+      whenElapsed=+1m55s330ms maxWhenElapsed=+1m55s330ms
+--
+          type=RTC_WAKEUP tag=*walarm*:app.gelisim.SAAT 
+HATA uygulama kapalı 
+OK   kapalıyken hatırlatma geldi 11:27:01 android.title=String (🏃 Spor zamanı ⏰)
+                android.text=String (Az olsun, her gün olsun.)
+                android.title=String (Wi‑Fi will turn on automatically)
+                android.text=String (When you're near a high quality saved network)
+                android.title=String (Serial console enabled)
+                android.text=String (Performance is impacted. To disabl
+OK   kayıtlar duruyor 
+OK   bildirim yinelenmez {"gun":"2026-12-30","ids":["sp"]}
+OK   telefon yeniden başlayınca alarm duruyor tag=*walarm*:app.gelisim.SAAT
+OK   çökme yok 
+SONUÇ: HATALI: yedekten geri yükleme, uygulama kapalı
