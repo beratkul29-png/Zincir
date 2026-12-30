@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+  <color name="zemin">#14161C</color>
+  <style name="Tema" parent="@android:style/Theme.Material.NoActionBar">
+    <item name="android:windowBackground">@color/zemin</item>
+    <item name="android:statusBarColor">@color/zemin</item>
+    <item name="android:navigationBarColor">@color/zemin</item>
+    <item name="android:colorAccent">#FF7A45</item>
+  </style>
+</resources>

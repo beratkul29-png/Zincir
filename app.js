@@ -892,11 +892,11 @@ function ayarlarSayfasi() {
     <button class="oge" data-is="hat-kur"><div class="m">⏰ Hatırlatmaları kur<small>${hatKurulu() ? '✓ Kurulu' : pshDurum() === 'bekliyor' ? 'Son adım bekleniyor' : 'Henüz tam kurulu değil, buradan kur'} · izin, deneme ve telefon takvimi tek yerde</small></div><span class="ok">›</span></button>
     <label class="oge"><div class="m">Genel hatırlatma saati<small>Kendi saati olmayan alışkanlıklar için</small></div>
       <input type="time" id="saat" value="${S.ayar.saat}"></label>
-    <button class="oge" data-is="bildirim"><div class="m">Bildirim gönder<small>${izin === 'denied' ? 'Bildirim izni engellenmiş: telefon ayarlarından aç' : izin === 'yok' ? 'Bu tarayıcı bildirim desteklemiyor' : 'Uygulama açıkken / arka planda (telefon izin verirse)'}</small></div>
+    <button class="oge" data-is="bildirim"><div class="m">Bildirim gönder<small>${izin === 'denied' ? 'Bildirim izni engellenmiş: telefon ayarlarından aç' : izin === 'yok' ? 'Bu tarayıcı bildirim desteklemiyor' : window.APK ? 'Uygulama kapalıyken ve internetsiz de çalar' : 'Uygulama açıkken / arka planda (telefon izin verirse)'}</small></div>
       <span class="anahtar ${S.ayar.bildirim && izin === 'granted' ? 'acik' : ''}"></span></button>
     <button class="oge" data-is="takvim"><div class="m">📅 Telefon takvimine hatırlatıcı ekle<small>En garantili yol: takvim uygulaması her saatinde çalar</small></div><span class="ok">›</span></button>
   </div>
-  <p class="not">Uygulama kapalıyken de haber vermesi için "Hatırlatmaları kur" içindeki "Kapalıyken bildirim" adımını ya da telefon takvimini kullan. Takvim kullanıyorsan saat veya gün değiştirince yeniden ekle.</p>
+  <p class="not">${window.APK ? 'Bildirim gelmezse "Hatırlatmaları kur" içinden denemesini yap.' : 'Uygulama kapalıyken de haber vermesi için "Hatırlatmaları kur" içindeki "Kapalıyken bildirim" adımını ya da telefon takvimini kullan. Takvim kullanıyorsan saat veya gün değiştirince yeniden ekle.'}</p>
 
   <h2>Yedekleme</h2>
   <div class="grup">
@@ -1349,8 +1349,8 @@ async function hatirlatKontrol() {
   if (!S.ayar.bildirim || !('Notification' in window) || Notification.permission !== 'granted') return;
   // Arka planda (SW) bildirim gittiyse tekrar etme
   try {
-    const r = await (await caches.open('zincir-durum')).match('durum');
-    const d = r && await r.json();
+    const r = window.APK ? null : await (await caches.open('zincir-durum')).match('durum');
+    const d = window.APK ? JSON.parse(APK.durumOku()) : r && await r.json();
     if (d && d.bildirilen && d.bildirilen.gun === anah(bugun())) {
       const b = bildirilenler(); for (const id of d.bildirilen.ids) if (!b.ids.includes(id)) b.ids.push(id);
     }
@@ -1369,7 +1369,7 @@ async function hatirlatKontrol() {
 }
 // SW arka planda localStorage okuyamaz; ihtiyacı olan özeti önbelleğe yazıyoruz
 function durumuSwyeYaz() {
-  if (!('caches' in window)) return;
+  if (!window.APK && !('caches' in window)) return;
   const bk = anah(bugun());
   const d = {
     bildirim: S.ayar.bildirim, gun: bk, bildirilen: bildirilenler(),
@@ -1385,6 +1385,7 @@ function durumuSwyeYaz() {
     sozler: SOZLER,
     izle: izleOzet(), oruc: orucOzet(),
   };
+  if (window.APK) return APK.durum(JSON.stringify(d));      // APK: alarmları telefon kurar (android/)
   caches.open('zincir-durum').then(c => c.put('durum', new Response(JSON.stringify(d)))).catch(() => {});
 }
 async function arkaPlanKaydi() {

@@ -155,7 +155,7 @@ function hatUyari() {
   if (['degisti', 'sustu'].includes(pshDurum())) return `<div class="uyari">🔔 <span><b>Kapalıyken bildirim durdu.</b> ${PSH_YAZI[pshDurum()]}</span><button data-is="psh-ac">Düzelt</button></div>`;
   return '';
 }
-const hatKurulu = () => bildirimAcik() && (pshDurum() === 'acik' || (pshDurum() === 'yok' && hatSaatleri().every(takvimde)));
+const hatKurulu = () => bildirimAcik() && (window.APK || pshDurum() === 'acik' || (pshDurum() === 'yok' && hatSaatleri().every(takvimde)));
 // Adres çubuğuna alışkanlık adı yazılmaz, yalnız saat gider
 function takvimBagi(saat) {
   let d = bugun(); if (saat <= simdiSaat()) d = gunEkle(d, 1);
