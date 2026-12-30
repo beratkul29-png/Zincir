@@ -1,4 +1,4 @@
-# Android uygulamasını derler ve sanal telefonda dener. Çıktı: apk-cikti dalı (imzasız; imza bilgisayarda atılır).
+# Android uygulamasını derler ve sanal telefonda dener. Çıktı: apk-cikti-* dalları (imzasız; imza bilgisayarda atılır).
 name: APK
 on:
   push:
@@ -12,6 +12,13 @@ permissions:
 jobs:
   yap:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { ad: a34, api: 34, gpu: "swiftshader_indirect -feature -Vulkan" }
+          - { ad: a34b, api: 34, gpu: "guest" }
+          - { ad: a30, api: 30, gpu: "swiftshader_indirect -feature -Vulkan" }
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -30,10 +37,10 @@ jobs:
           exec > >(tee /tmp/c/telefon.txt) 2>&1; adim() { echo "$(date +%T) $*"; }
           sudo chmod 666 /dev/kvm; ls -l /dev/kvm; df -h / | tail -1
           SM=$ANDROID_HOME/cmdline-tools/latest/bin; export PATH=$PATH:$ANDROID_HOME/platform-tools
-          adim kurulum; (yes || true) | timeout 240 $SM/sdkmanager "emulator" "platform-tools" "system-images;android-34;google_apis;x86_64" > /tmp/sdk.txt 2>&1 || tail -5 /tmp/sdk.txt
-          export ANDROID_AVD_HOME=/tmp/avd; mkdir -p $ANDROID_AVD_HOME; adim avd; echo no | timeout 60 $SM/avdmanager create avd -n t -k "system-images;android-34;google_apis;x86_64" -d pixel_5 2>&1 | tail -2
+          adim kurulum; (yes || true) | timeout 240 $SM/sdkmanager "emulator" "platform-tools" "system-images;android-${{ matrix.api }};google_apis;x86_64" > /tmp/sdk.txt 2>&1 || tail -5 /tmp/sdk.txt
+          export ANDROID_AVD_HOME=/tmp/avd; mkdir -p $ANDROID_AVD_HOME; adim avd; echo no | timeout 60 $SM/avdmanager create avd -n t -k "system-images;android-${{ matrix.api }};google_apis;x86_64" -d pixel_5 2>&1 | tail -2
           adim aciliyor; adb start-server < /dev/null > /dev/null 2>&1
-          nohup $ANDROID_HOME/emulator/emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 < /dev/null > /tmp/c/emu.txt 2>&1 &
+          nohup $ANDROID_HOME/emulator/emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu ${{ matrix.gpu }} -memory 3072 < /dev/null > /tmp/c/emu.txt 2>&1 &
           sleep 5; pgrep -f "avd t" > /dev/null || { cat /tmp/c/emu.txt; exit 1; }
           timeout 240 bash -c 'until [ "$(timeout 10 adb shell getprop sys.boot_completed 2>/dev/null)" = 1 ]; do sleep 2; done' || { adim acilmadi; tail -30 /tmp/c/emu.txt; exit 1; }
           sleep 8; adim acildi; timeout 20 adb shell settings put global window_animation_scale 0 || true
@@ -42,5 +49,5 @@ jobs:
       - name: Sonucu yaz
         if: always()
         run: |
-          cp android/cikti/foto/* /tmp/c/foto/ 2>/dev/null || true; cd /tmp/c; git init -q -b apk-cikti; git config user.name apk; git config user.email apk@users.noreply.github.com
-          git add -A; git commit -qm "derleme $GITHUB_SHA"; git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" apk-cikti
+          cp android/cikti/foto/* /tmp/c/foto/ 2>/dev/null || true; cd /tmp/c; git init -q -b apk-cikti-${{ matrix.ad }}; git config user.name apk; git config user.email apk@users.noreply.github.com
+          git add -A; git commit -qm "derleme $GITHUB_SHA"; git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" apk-cikti-${{ matrix.ad }}

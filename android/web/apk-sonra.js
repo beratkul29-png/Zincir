@@ -31,7 +31,7 @@ document.addEventListener('click', e => {
   if (d.dataset.apk === 'yeni') { localStorage.setItem(APK_TASI, '1'); ciz(); }
 });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && $('.adimlar [data-apk]')) hatKur(); });      // ayardan dönünce
-document.head.insertAdjacentHTML('beforeend', '<style>[data-is=yukle]{display:none!important}.apk-tasi{flex-direction:column;align-items:stretch!important;gap:12px}.apk-tasi .butonlar{margin:0}.apk-tasi label.btn{display:flex;align-items:center;justify-content:center;cursor:pointer}</style>');
+document.head.insertAdjacentHTML('beforeend', '<style>[data-is=yukle]{display:none!important}.apk-tasi{flex-direction:column;align-items:stretch!important;gap:12px}.apk-tasi .butonlar{margin:0}.apk-tasi button.btn{background:var(--kart2);color:var(--yazi,inherit)}.apk-tasi label.btn{display:flex;align-items:center;justify-content:center;cursor:pointer}</style>');
 // Durum çubuğu temanın rengini alsın
 { const m = $('meta[name="theme-color"]'), ver = () => APK.renk(m.content, m.content.toLowerCase() === '#f6f4fb'); new MutationObserver(ver).observe(m, { attributes: true }); ver(); }
 ciz();
