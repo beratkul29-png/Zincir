@@ -32,7 +32,7 @@ kart = function (h, k, plansiz) {
 };
 // Çizimden sonra: başlık sayfanın adı olur, gün okları başlığa taşınır, başlıklardaki simgeler gizlenir
 function sadelestir() {
-  const bg = anah(U.gun) === anah(bugun()), gunlu = U.sayfa === 'bugun' || (U.sayfa === 'ibadet' && U.iGor === 'gun');
+  const bg = anah(U.gun) === anah(bugun()), gunlu = U.sayfa === 'bugun' || (U.sayfa === 'ibadet' && U.iGor === 'ramazan');
   $('.baslik').textContent = U.sayfa === 'bugun' && !bg ? (gunFarki(U.gun, bugun()) === 1 ? 'Dün' : kisaTarih(U.gun)) : U.sayfa === 'ibadet' ? $('#ibadetAd').textContent : SAYFA_AD[U.sayfa] || 'Gelişim';
   $('#ustTarih').textContent = uzunTarih(gunlu ? U.gun : bugun());
   document.querySelectorAll('.ust-ok').forEach((b, i) => { b.style.display = gunlu ? '' : 'none'; b.disabled = i === 1 && bg; });

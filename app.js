@@ -472,7 +472,7 @@ const U = {
   secili: null,          // zincir/istatistik sayfasında seçili alışkanlık
   zDetay: false,         // zincir: liste | seçili alışkanlığın ayrıntısı
   zGecmis: 'hafta',
-  iGor: 'ramazan',       // üç aylar: ramazan | gun | izle | kaza | karne | takvim
+  iGor: 'ramazan',       // üç aylar: ramazan (İbadetlerim) | izle | kaza | karne | takvim
   gGor: 'ozet',          // gelişim: ozet | hedef | ezber | istatistik
   iDonem: 'gun',         // gun | hafta | ay | yil
 };

@@ -135,3 +135,4 @@ button.m { text-align: left; min-height: 44px; } .tk-ad { text-align: left; flex
 .ay-sat { display: flex; gap: 12px; padding: 11px 0; border-top: 1px solid var(--cizgi); font-size: 15px; line-height: 1.5; } .ay-sat > b { flex: none; width: 22px; color: var(--vurgu); } .ay-sat small { display: block; font-size: 13.5px; color: var(--soluk); margin-top: 3px; }
 .ez-dur { flex: none; min-height: 40px; padding: 0 14px; border-radius: 10px; font-size: 13.5px; font-weight: 600; color: var(--soluk); } .ez-dur.ar { background: var(--kart2); color: var(--yazi); }
 .gec-sat { display: flex; gap: 12px; align-items: baseline; padding: 11px 0; border-top: 1px solid var(--cizgi); font-size: 15px; } .gec-sat i { font-style: normal; color: var(--iyi); } .gec-sat div { flex: 1; } .gec-sat span { font-size: 13px; color: var(--soluk); white-space: nowrap; }
+.btn.tam + .siradaki { margin-top: 12px; }

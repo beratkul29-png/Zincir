@@ -132,7 +132,7 @@ const orucSay = (bas, bit, tur) => Object.entries(S.ibadet.oruc).filter(([k, t])
 const kazaOrucKalan = () => Math.max(0, (S.ibadet.kaza.oruc || 0) - orucSay('0', '9999', 'k'));
 
 // ---------- Sekme ----------
-const BOLUMLER = [['ramazan', '🌙', 'Ramazan', 'oruç zinciri, namaz, zikir'], ['gun', '☀️', 'Günlük', "namaz, Kur'an, zikir, oruç"], ['izle', '🎬', 'İzle', 'haftanın videosu'],
+const BOLUMLER = [['ramazan', '🌙', 'İbadetlerim', "namaz, Kur'an, zikir, oruç"], ['izle', '🎬', 'İzle', 'haftanın videosu'],
   ['kaza', '🧎', 'Kaza', 'namaz ve oruç borcu'], ['karne', '📊', 'Karne', 'toplamlar ve harita'], ['takvim', '📅', 'Takvim', 'kandiller, bayramlar']];
 // Bölümler tek satırda kapalı durur, okla açılır
 function bolumSecici() {
@@ -151,27 +151,11 @@ function kartlariKur(kok) {
     bas.insertAdjacentHTML('beforeend', '<i class="oku"></i>');
   });
 }
-function ibadetSayfasi() {
-  if (U.iGor === 'ramazan') U.gun = bugun();
-  const d = U.gun, k = anah(d), bg = bugun(), sb = sezonBilgi(d);
-  let h = sezonKarti(sb, d);
-  h += bolumSecici();
-  if (U.iGor === 'ramazan') return h + ramazanBolumu();
-  if (U.iGor === 'izle') return h + izleBolumu();
-  if (U.iGor === 'kaza') return h + kazaBolumu();
-  if (U.iGor === 'karne') return h + karneBolumu();
-  if (U.iGor === 'takvim') return h + mubarekBolumu();
-  h += `<div class="gun-sec" style="margin-top:12px"><button data-is="gun-geri" aria-label="Önceki gün">‹</button>
-    <div class="orta">${k === anah(bg) ? 'Bugün' : uzunTarih(d)}<small>${sb.icinde ? `${sb.ayGun} ${sb.ayAd}` : uzunTarih(d)}</small></div>
-    <button data-is="gun-ileri" ${k === anah(bg) ? 'disabled' : ''} aria-label="Sonraki gün">›</button></div>`;
-  if (!aktifler().some(x => x.bag)) h += `<div class="program-cagri"><b>Kendine bir program kur</b>
-    <p>Namaz, Kur'an, zikir gibi hedeflerini seç. Bugün sayfana eklenir, zincirin ve gelişimin onlarla birlikte ilerler.</p>
-    <button class="btn ana" data-is="prog-ac">Programı kur</button></div>`;
-  // Namaz
-  h += `<div class="ib-kart"><div class="ib-bas"><b>🕌 Namaz</b><span>${namazSay(k)}/5 vakit</span></div>${vakitDugmeleri(k)}</div>`;
-  // Kur'an ve hatim
+// Kur'an ve hatim: k günü
+function kuranKarti(k) {
+  const bg = bugun();
   const kh = bagli('kuran'), t = S.ibadet.hatim;
-  h += `<div class="ib-kart"><div class="ib-bas"><b>📖 Kur'an</b><span>${kh ? `${k === anah(bg) ? 'bugün' : 'o gün'} ${sayi(deger(kh, k))} / ${sayi(hedefGun(kh, k))} sayfa` : ''}</span></div>`;
+  let h = `<div class="ib-kart"><div class="ib-bas"><b>📖 Kur'an</b><span>${kh ? `${k === anah(bg) ? 'bugün' : 'o gün'} ${sayi(deger(kh, k))} / ${sayi(hedefGun(kh, k))} sayfa` : ''}</span></div>`;
   if (!kh) h += `<button class="btn ince" data-is="bag-ekle" data-v="kuran">Kur'an okuma takibini başlat</button>`;
   else {
     h += `<div class="hizli">${[-1, 1, 5, 20].map(n => `<button data-is="kuran-ekle" data-v="${n}" aria-label="${n} sayfa">${n > 0 ? '+' + n : '−1'}${n === 20 ? '<small>cüz</small>' : ''}</button>`).join('')}</div>`;
@@ -186,16 +170,13 @@ function ibadetSayfasi() {
         <button data-is="hatim-ac">Kaldığım yer</button></div>${hatimHiz(p, sezonBilgi(bg))}`;
     }
   }
-  h += `</div>`;
-  h += zikirKarti(k);
-  // Oruç
-  const ot = S.ibadet.oruc[k], bayram = ORUCSUZ.includes(k);
-  h += `<div class="ib-kart"><div class="ib-bas"><b>🌙 Oruç</b><span>${ot ? ORUC_TUR[ot] + ' orucu' : ''}</span></div>`;
-  h += bayram ? `<p class="not" style="margin:0">Bayram günü, oruç tutulmaz.</p>`
-    : `<div class="hizli" style="margin:0">${Object.entries(ORUC_TUR).map(([t2, ad]) => `<button class="${ot === t2 ? 'sec' : ''}" data-is="oruc" data-v="${t2}">${ad}</button>`).join('')}</div>`;
-  h += `</div>`;
-  if (aktifler().some(x => x.bag)) h += `<button class="btn ince" data-is="prog-ac">Programı değiştir</button>`;
-  return h;
+  return h + `</div>`;
+}
+function ibadetSayfasi() {
+  if (!BOLUMLER.some(b => b[0] === U.iGor)) U.iGor = 'ramazan';
+  if (U.iGor !== 'ramazan') U.gun = bugun();      // gün yalnız İbadetlerim'de değişir
+  const h = sezonKarti(sezonBilgi(U.gun), U.gun) + bolumSecici();
+  return h + (U.iGor === 'izle' ? izleBolumu() : U.iGor === 'kaza' ? kazaBolumu() : U.iGor === 'karne' ? karneBolumu() : U.iGor === 'takvim' ? mubarekBolumu() : ramazanBolumu());
 }
 function zikirKarti(k) {
   const zg = S.ibadet.zikir[k] || {};
@@ -245,7 +226,7 @@ function kazaBolumu() {
   h += `<p class="not">Bugün ${sayi(kazaSay(bk))} vakit.${bit ? ` Bu hızla ${AYLAR[bit.getMonth()]} ${bit.getFullYear()}'de biter.` : ''}</p>
     <button class="btn ince" data-is="kaza-ac">Borcu düzelt</button></div>`;
   h += `<div class="ib-kart"><div class="ib-bas"><b>Kaza orucu</b><span>${sayi(kazaOrucKalan())} gün kaldı</span></div>
-    <p class="not" style="margin:0">Günlük bölümünde orucu "Kaza" olarak işaretleyince buradan düşer.</p></div>`;
+    <p class="not" style="margin:0">İbadetlerim bölümünde orucu "kaza orucu olarak" işaretleyince buradan düşer.</p></div>`;
   return h;
 }
 
@@ -581,9 +562,6 @@ function ibadetTikla(is, el) {
       kaydet(); sayfacikKapat(); return true;
     }
     case 'tamam-kapat': sayfacikKapat(); return true;
-    case 'oruc':
-      if (S.ibadet.oruc[k] === v) delete S.ibadet.oruc[k]; else { S.ibadet.oruc[k] = v; delete S.ibadet.mazeret[k]; }
-      kaydet(); titret(); return true;
     case 'kaza-ac': kazaAc(); return false;
     case 'kaza-yil': {
       const g = Math.round((Number($('#kzYil').value) || 0) * 365);
@@ -592,7 +570,7 @@ function ibadetTikla(is, el) {
     }
     case 'kaza-kaydet': kazaKaydet(); sayfacikKapat(); return true;
     case 'kaza-n': kazaYaz(bk, v, Number(el.dataset.n)); bagYansit('kaza', bk); titret(); return true;
-    case 'ib-gun': U.gun = coz(el.dataset.k); U.iGor = 'gun'; window.scrollTo(0, 0); return true;
+    case 'ib-gun': U.gun = coz(el.dataset.k); U.iGor = 'ramazan'; window.scrollTo(0, 0); return true;
     case 'mubarek-ics': mubarekTakvim(); return false;
     case 'prog-ac': progAc(); return false;
     case 'prog-d': prog.d = Number(v); progCiz(); return false;
