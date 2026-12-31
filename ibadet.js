@@ -300,12 +300,6 @@ function mubarekTakvim() {
   indir(new File([sat.join('\r\n')], 'mubarek-gunler.ics', { type: 'text/calendar' }));
   tost('Dosyayı aç, takvime ekle');
 }
-// Bugün sayfasındaki kısa hatırlatma
-function mubarekUyarisi() {
-  const b = mubarekGun(anah(bugun())), y = mubarekGun(anah(gunEkle(bugun(), 1))), m = b || y;
-  if (!m) return '';
-  return `<div class="uyari">🌙 <span><b>${b ? (m[2] === 'k' ? 'Bu gece' : 'Bugün') : (m[2] === 'k' ? 'Yarın gece' : 'Yarın')}:</b> ${m[1]}</span></div>`;
-}
 
 // ---------- Zikirmatik ----------
 const zikirler = () => [...HAZIR_ZIKIR, ...S.ibadet.zikirler];

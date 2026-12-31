@@ -65,10 +65,19 @@ function gorevBolumu() {
   let h = `<h2>Görevlerim${acik.length ? ' · ' + acik.length : ''}</h2>`;
   h += acik.length ? `<div class="grup">${acik.map(sat).join('')}</div>` : `<div class="bos kucuk">Onayladığın görev yok. Aşağıdan birini onayla ya da kendin yaz.</div>`;
   h += `<button class="btn ince" data-is="hedef-ac">+ Kendi görevimi yaz</button>`;
+  h += `<h2>Yaptığım görevler${biten.length ? ' · ' + biten.length : ''}</h2>` + (biten.length ? `<div class="grup">${biten.slice(0, 3).map(sat).join('')}</div>${biten.length > 3 ? `<button class="btn ince" data-is="gorev-gecmis">Hepsini gör · ${biten.length} görev</button>` : ''}`
+    : `<div class="bos kucuk">Tamamladığın her görev, tarihiyle burada birikir.</div>`);
   if (oneri.length) h += `<h2>Senin için öneriler</h2><div class="grup">${oneri.map(([id, ad, gun]) => `<div class="oge gorev-on"><div class="m">${kac(ad)}<small>${gun} gün içinde</small></div>
     <button class="kucuk-btn" data-is="gorev-gec" data-v="${id}">Geç</button><button class="kucuk-btn onay" data-is="gorev-onay" data-v="${id}">Onayla</button></div>`).join('')}</div><p class="not">Onaylamadığın hiçbir görev listene girmez.</p>`;
-  if (biten.length) h += `<h2>Yapılanlar · ${biten.length}</h2><div class="grup">${biten.slice(0, 20).map(sat).join('')}</div>`;
   return h;
+}
+// Bugüne kadar yapılan bütün görevler, ay ay
+function gorevGecmisi() {
+  const l = S.hedefler.filter(x => x.tamam).sort((a, b) => b.tamam.localeCompare(a.tamam)), ay = {};
+  for (const x of l) (ay[x.tamam.slice(0, 7)] = ay[x.tamam.slice(0, 7)] || []).push(x);
+  sayfacikAc(`<h3>Yaptığım görevler</h3><p class="not" style="margin:-8px 0 4px">Bugüne kadar ${l.length} görev tamamladın.</p>
+    ${Object.entries(ay).map(([a, g]) => `<h2>${AYLAR[Number(a.slice(5)) - 1]} ${a.slice(0, 4)} · ${g.length}</h2>${g.map(x => `<div class="gec-sat"><i>✓</i><div>${kac(x.metin)}</div><span>${kisaTarih(coz(x.tamam))}</span></div>`).join('')}`).join('')}
+    <div class="butonlar" style="margin-top:18px"><button class="btn" data-is="kapat">Kapat</button></div>`);
 }
 function gorevSatiri() {
   const n = S.hedefler.filter(x => !x.tamam).length;
@@ -184,6 +193,7 @@ function gunlukTikla(is, el) {
       S.hedefler.push({ id: yeniId('d'), metin: ad, bitis: anah(gunEkle(bugun(), gun)), oneri: id }); S.gorevGec[id] = anah(bugun());
       kaydet(); titret(); tost('📝 Görevlerine eklendi'); return true;
     }
+    case 'gorev-gecmis': gorevGecmisi(); return false;
     case 'gorev-gec': S.gorevGec[v] = anah(bugun()); kaydet(); return true;
     case 'git-gorev': U.sayfa = 'gelisim'; U.gGor = 'hedef'; window.scrollTo(0, 0); return true;
     case 'graf-gec': S.ayar.grafik = cizgiMi() ? 'sutun' : 'cizgi'; kaydet(); return true;

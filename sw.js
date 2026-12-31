@@ -1,7 +1,7 @@
 // Gelişim service worker: çevrimdışı çalışma + hatırlatıcı bildirimi
-const SURUM = 'zincir-v28';
+const SURUM = 'zincir-v29';
 const DOSYALAR = ['./', 'index.html', 'style.css', 'sade.css', 'app.js', 'sade.js', 'ibadet.js', 'kuran.js', 'ezber.js', 'ayet.js', 'ramazan.js', 'bulut.js', 'zincir.js', 'veri.js', 'yedek.js', 'gunluk.js', 'kutuphane.js', 'push.js', 'manifest.webmanifest',
-  'icons/gelisim-512.png', 'icons/gelisim-maske-512.png', 'icons/gelisim-rozet.png'];
+  'icons/gelisim-512.png', 'icons/gelisim-maske-512.png', 'icons/gelisim-rozet.png', 'yazi/ScheherazadeNew-Regular.ttf'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(SURUM).then(c => c.addAll(DOSYALAR.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));

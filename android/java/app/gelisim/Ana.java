@@ -50,7 +50,7 @@ public class Ana extends Activity {
       catch (IOException e) { return new WebResourceResponse("text/plain", "utf-8", 404, "Yok", new HashMap<String, String>(), new ByteArrayInputStream(new byte[0])); }
     }
     private String tur(String y) {
-      return y.endsWith(".html") ? "text/html" : y.endsWith(".css") ? "text/css" : y.endsWith("js") ? "text/javascript" : y.endsWith(".png") ? "image/png" : "application/json";
+      return y.endsWith(".html") ? "text/html" : y.endsWith(".css") ? "text/css" : y.endsWith("js") ? "text/javascript" : y.endsWith(".png") ? "image/png" : y.endsWith(".ttf") ? "font/ttf" : "application/json";
     }
     @Override public boolean shouldOverrideUrlLoading(WebView w, WebResourceRequest r) {
       Uri u = r.getUrl(); if (EV.equals(u.getHost())) return false;

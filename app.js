@@ -508,7 +508,7 @@ function bugunSayfasi() {
     <button data-is="gun-ileri" ${bugunMu ? 'disabled' : ''} aria-label="Sonraki gün">›</button></div>`;
 
   if (!l.length) {
-    return h + (bugunMu ? ydkUyari() + gununIcerigi() + orucUyarisi() + bltUyari() : '') + `<div class="bos"><div class="buyuk">🌱</div><b>Henüz alışkanlık yok</b><br>Sağ alttaki <b>+</b> ile ilkini ekle: kitap okuma, spor, su…<br><button class="btn ana" style="margin-top:16px;padding:12px 20px" data-is="prog-ac">🌙 İbadet programı kur</button>${bltAcik() ? '' : '<br><button class="kucuk-btn" style="margin-top:12px" data-is="blt-ac">☁️ Buluttaki yedeğimi geri getir</button>'}</div>`;
+    return h + (bugunMu ? ydkUyari() + gununIcerigi() + bltUyari() : '') + `<div class="bos"><div class="buyuk">🌱</div><b>Henüz alışkanlık yok</b><br>Sağ alttaki <b>+</b> ile ilkini ekle: kitap okuma, spor, su…<br><button class="btn ana" style="margin-top:16px;padding:12px 20px" data-is="prog-ac">🌙 İbadet programı kur</button>${bltAcik() ? '' : '<br><button class="kucuk-btn" style="margin-top:12px" data-is="blt-ac">☁️ Buluttaki yedeğimi geri getir</button>'}</div>`;
   }
   // Haftalık hedefi zaten tutmuş alışkanlıklar ayrı ve soluk gösterilir
   const plan = l.filter(x => gerekli(x, U.gun) || tamam(x, k)), disi = l.filter(x => !plan.includes(x));
@@ -522,8 +522,7 @@ function bugunSayfasi() {
       <div class="yazi"><span>${yapilan} / ${plan.length} tamamlandı</span><span>%${yuzde}</span></div></div>`;
   }
   if (bugunMu) h += gununIcerigi();
-  if (bugunMu) h += mubarekUyarisi() + orucUyarisi() + ezberIzleUyarisi();
-  h += yedekUyarisi() + hatirlatmaUyarisi() + (bugunMu ? hatUyari() + gorevSatiri() : '');
+  h += yedekUyarisi() + (bugunMu ? hatUyari() + gorevSatiri() : '');
   const gor = anaGorunum(), kartCiz = gor === 'yil' ? panoKart : gor === 'ay' ? ayKart : kart;
   const sar = icerik => gor === 'ay' ? `<div class="ay-pano">${icerik}</div>` : icerik;
   h += `<div class="baslik-sat"><h2>Alışkanlıklar</h2><div class="mini-seg">${[['liste', '☰ Liste'], ['ay', '▦ Ay'], ['yil', '⣿ Yıl']].map(([v, e]) =>
@@ -531,7 +530,6 @@ function bugunSayfasi() {
   h += plan.length ? sar(plan.map(x => kartCiz(x, k)).join('')) : `<p class="not">Bu gün için bekleyen alışkanlık yok.</p>`;
   if (disi.length) h += `<h2>Bu haftanın hedefi tamam ✓</h2>` + sar(disi.map(x => kartCiz(x, k, true)).join(''));
   if (gor !== 'liste') h += `<p class="not">Simgeye dokun: işaretle${l.some(x => x.tur === 'miktar') ? ' / artır' : ''}. Ada dokun: not, düzenle, paylaş.</p>`;
-  if (!mola && l.length) h += `<button class="mola-btn" data-is="mola">❄ ${bugunMu ? 'Bugünü' : 'Bu günü'} mola yap <small>hasta, yolda… zincir kırılmaz</small></button>`;
   return h;
 }
 
@@ -627,13 +625,6 @@ function ayKart(h, k, soluk) {
 }
 
 const yedekUyarisi = () => ydkUyari() + bltUyari();
-function hatirlatmaUyarisi() {
-  if (anah(U.gun) !== anah(bugun())) return '';
-  const kalan = saatiGelenler();
-  if (!kalan.length) return '';
-  const ne = kalan.length === 1 ? `${kac(kalan[0].emoji)} ${kac(kalan[0].ad)} zamanı geldi` : `${kalan.length} alışkanlığın zamanı geldi`;
-  return `<div class="uyari">⏰ <span>${ne}. Zinciri kırma!</span></div>`;
-}
 
 // ---------- Zincir ----------
 function cipler() {
@@ -705,7 +696,7 @@ function kitapKarti(b) {
 
 let kitapTaslak = null;
 function kitapFormAc(b) {
-  kitapTaslak = b ? { ...b } : { id: null, ad: '', yazar: '', sayfa: '', ilkSayfa: 0, durum: okunanlar().length ? 'sirada' : 'okuyor' };
+  kitapTaslak = b ? { ...b } : { id: null, ad: '', yazar: '', sayfa: '', ilkSayfa: 0, durum: 'okuyor' };
   kitapFormCiz();
 }
 function kitapFormCiz() {
@@ -715,7 +706,7 @@ function kitapFormCiz() {
     <div class="alan yan">
       <div><label>Yazar</label><input type="text" id="kYazar" value="${kac(t.yazar)}" placeholder="Sabahattin Ali" maxlength="60"></div>
       <div><label>Toplam sayfa</label><input type="number" id="kSayfa" value="${t.sayfa || ''}" min="1" inputmode="numeric" placeholder="160"></div></div>
-    <div class="alan"><label>Durum</label>${segment('k-durum', [['okuyor', 'Okuyorum'], ['sirada', 'Sırada'], ['bitti', 'Bitti']], t.durum)}</div>
+    <div class="alan"><label>Durum</label>${segment('k-durum', [['okuyor', 'Okuyorum'], ['bitti', 'Bitti']], t.durum)}</div>
     ${t.durum === 'okuyor' && yeni ? `<div class="alan"><label>Şu an kaçıncı sayfadasın? (yeni başladıysan 0)</label>
       <input type="number" id="kIlk" value="${t.ilkSayfa || 0}" min="0" inputmode="numeric"></div>` : ''}
     <div class="butonlar">
@@ -875,14 +866,8 @@ function grafik(d, h) {
 function ayarlarSayfasi() {
   const izin = ('Notification' in window) ? Notification.permission : 'yok';
   const sonY = S.ayar.sonYedek ? new Date(S.ayar.sonYedek).toLocaleString('tr-TR', { dateStyle: 'medium', timeStyle: 'short' }) : 'hiç alınmadı';
-  const l = aktifler(), ar = arsivdekiler();
+  const ar = arsivdekiler();
   return `
-  ${l.length ? `<h2>Alışkanlıklar</h2>
-  <div class="grup">${l.map((h, i) => `<div class="oge">
-      <div class="m" data-is="duzenle" data-id="${h.id}">${kac(h.emoji)} ${kac(h.ad)}<small>${siklikYazi(h)} · ⏰ ${hSaat(h)}${h.saat ? '' : ' (genel)'}</small></div>
-      <button class="sira" data-is="yukari" data-id="${h.id}" ${i === 0 ? 'disabled' : ''} aria-label="Yukarı taşı">↑</button>
-      <button class="sira" data-is="asagi" data-id="${h.id}" ${i === l.length - 1 ? 'disabled' : ''} aria-label="Aşağı taşı">↓</button></div>`).join('')}
-  </div><p class="not">Ada dokunarak sıklığını, saatini düzenle; oklarla sırasını değiştir.</p>` : ''}
   ${ar.length ? `<h2>Arşiv</h2><div class="grup">${ar.map(h => `<div class="oge">
       <div class="m">${kac(h.emoji)} ${kac(h.ad)}<small>Geçmişi saklanıyor · 🔥 en uzun ${enUzun(h)} gün</small></div>
       <button class="kucuk-btn" data-is="arsivden" data-id="${h.id}">Geri al</button></div>`).join('')}</div>` : ''}
@@ -949,7 +934,7 @@ function formCiz() {
       <div class="sayac"><button data-is="f-hafta" data-v="-1" ${haftalik(t) && t.haftada <= 1 ? 'disabled' : ''}>−</button>
         <div><b>${haftalik(t) ? `Haftada ${t.haftada} gün` : 'Her gün (7/7)'}</b><small>${haftalik(t)
           ? 'Hangi gün olduğu fark etmez; hafta hedefi tutarsa zincir 1 hafta uzar'
-          : 'Bir gün bile atlarsan zincir kırılır (mola günü hariç)'}</small></div>
+          : 'Bir gün bile atlarsan zincir kırılır'}</small></div>
         <button data-is="f-hafta" data-v="1" ${!haftalik(t) ? 'disabled' : ''}>+</button></div></div>
     <div class="alan"><label>Nasıl takip edilsin?</label>
       ${segment('f-tur', [['evet', 'Yaptım / yapmadım'], ['miktar', 'Miktar (sayfa, dk…)']], t.tur)}</div>
@@ -1104,8 +1089,7 @@ document.addEventListener('click', e => {
     case 'gun-geri': U.gun = gunEkle(U.gun, -1); break;
     case 'gun-ileri': if (U.gun < bugun()) U.gun = gunEkle(U.gun, 1); break;
     case 'mola':
-      if (molaMi(k)) { delete S.mola[k]; tost('Mola kaldırıldı'); }
-      else { S.mola[k] = true; tost('❄ Mola günü: zincirler dondu'); }
+      delete S.mola[k]; tost('Mola kaldırıldı');      // yeni mola verilemez, eskisi kaldırılabilir
       kaydet(); break;
     case 'tik': {
       const once = zincir(h);
@@ -1150,8 +1134,7 @@ document.addEventListener('click', e => {
     case 'sec': U.secili = el.dataset.id; break;
     case 'idon': U.iDonem = el.dataset.v; break;
     case 'gun-git': return gunAc(bul(el.dataset.id), el.dataset.k);
-    case 'yukari': tasi(el.dataset.id, -1); break;
-    case 'asagi': tasi(el.dataset.id, 1); break;
+    case 'yukari': case 'asagi': tasi(el.dataset.id, is === 'yukari' ? -1 : 1); formOku(); formCiz(); break;      // düzenleme penceresindeki sıra okları
     case 'arsivden': h.arsiv = false; kaydet(); tost(`${h.ad} geri alındı`); break;
     // alışkanlık formu
     case 'f-emoji': formOku(); taslak.emoji = el.dataset.v; return formCiz();

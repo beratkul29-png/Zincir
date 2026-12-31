@@ -167,15 +167,6 @@ function orucTakvim() {
   indir(new File([sat.join('\r\n')], 'oruc-hatirlatma.ics', { type: 'text/calendar' }));
   tost('Dosyayı aç, takvime ekle');
 }
-// Bugün sayfasındaki hatırlatma
-function orucUyarisi() {
-  const bk = anah(bugun()), y = anah(gunEkle(bugun(), 1)), sb = sezonBilgi(bugun());
-  if (!sb.icinde && !orucZincir()) return '';
-  if (ramazanMi(bk)) return `<div class="uyari">🌙 <span><b>${sb.ayGun} Ramazan</b> · günün listesi %${ramYuzde(bk)}</span><button data-is="git-ib" data-v="ramazan">Aç</button></div>`;
-  if (orucGunu(bk) && !orucSonuc(bk)) return `<div class="uyari">🌙 <span><b>Bugün ${orucAdi(bk).toLocaleLowerCase('tr')}</b> · zincir ${orucZincir()}</span><button data-is="oruc-ac" data-k="${bk}">İşaretle</button></div>`;
-  if (orucGunu(y)) return `<div class="uyari">🌙 <span><b>Yarın ${ramazanMi(y) ? 'Ramazan başlıyor' : orucAdi(y).toLocaleLowerCase('tr')}</b>, sahura niyet et.</span></div>`;
-  return '';
-}
 
 function ramazanTikla(is, el) {
   const v = el.dataset.v, k = el.dataset.k;

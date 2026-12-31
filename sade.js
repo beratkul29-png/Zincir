@@ -9,11 +9,13 @@ document.querySelectorAll('.alt-menu button').forEach(b => { b.querySelector('sp
 $('.ust-ayar').innerHTML = SV('<path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.500"/><circle cx="8" cy="16" r="2.500"/>');
 $('.ust-ayar').insertAdjacentHTML('beforebegin', `<button class="ust-ok" data-is="gun-geri" aria-label="Önceki gün">${SV('<path d="M14.500 6l-6 6 6 6"/>')}</button><button class="ust-ok" data-is="gun-ileri" aria-label="Sonraki gün">${SV('<path d="M9.500 6l6 6-6 6"/>')}</button>`);
 
+// Sekiz köşeli yıldız (iki kare)
+const YILDIZ = SV('<path d="M5.6 5.6h12.8v12.8H5.6z"/><path d="M12 2.950L21.050 12 12 21.050 2.950 12z"/>');
 gununIcerigi = function () {
   const [ref, ayet] = siraAyet(), [s, a] = ref.split(':'), [, hadis, kaynak] = siraHadis();
   const oz = (hadis.match(/[«“"][^]*$/) || [hadis])[0];   // kapalıyken yalnız hadisin kendisi, dokununca râvisiyle tamamı
-  const b = (kisa, tam, k) => `<button onclick="this.classList.toggle('acik')"><p class="ks">${kac(kisa)}</p><p class="tm">${kac(tam)}</p><em>${k}</em></button>`;
-  return `<div class="gun-ic sade">${b(ayet, ayet, `${SURE_ADLARI[s - 1]} sûresi, ${a}. âyet · Elmalılı meali`)}${b(oz, hadis, `Hadis · <span class="ks">${kac(kaynak.split(' - ')[0])}</span><span class="tm">${kac(kaynak)} · HadeethEnc.com</span>`)}</div>`;
+  const b = (ad, kisa, tam, k) => `<button onclick="this.classList.toggle('acik')"><small>${ad}</small><p class="ks">${kac(kisa)}</p><p class="tm">${kac(tam)}</p><em>${k}</em></button>`;
+  return `<div class="gun-ic sade"><i class="yildiz">${YILDIZ}</i>${b('Bir ayet', ayet, ayet, `${SURE_ADLARI[s - 1]} sûresi, ${a}. âyet · Elmalılı meali`)}<i class="ayrac">${YILDIZ}</i>${b('Bir hadis', oz, hadis, `<span class="ks">${kac(kaynak.split(' - ')[0])}</span><span class="tm">${kac(kaynak)} · HadeethEnc.com</span>`)}</div>`;
 };
 kart = function (h, k, plansiz) {
   const v = deger(h, k), d = tamam(h, k), z = zincir(h), p = Math.min(100, v / hedef(h) * 100);
@@ -71,8 +73,9 @@ formCiz = () => {
       ${kutu('+ / − adımı', `<input type="number" id="fAdim" value="${t.adim}" min="0.1" step="any" inputmode="decimal">`)}</div>` : ''}
     ${kutu('Sıklık', `<div class="fsayac"><button data-is="f-hafta" data-v="-1" ${haf && t.haftada <= 1 ? 'disabled' : ''} aria-label="Azalt">−</button>
       <b>${haf ? `Haftada ${t.haftada} gün` : 'Her gün'}</b><button data-is="f-hafta" data-v="1" ${!haf ? 'disabled' : ''} aria-label="Artır">+</button></div>`)}
-    <small class="fnot">${haf ? 'Hangi gün olduğu fark etmez; hafta hedefi tutarsa zincir 1 hafta uzar.' : 'Bir gün bile atlarsan zincir kırılır (mola günü hariç).'}</small>
+    <small class="fnot">${haf ? 'Hangi gün olduğu fark etmez; hafta hedefi tutarsa zincir 1 hafta uzar.' : 'Bir gün bile atlarsan zincir kırılır.'}</small>
     ${kutu('Hatırlatma', `<div class="fsaat"><input type="time" id="fSaat" value="${t.saat || ''}">${t.saat ? `<button data-is="f-saat-sil">Genel saate dön</button>` : `<span>Boş: genel saat (${S.ayar.saat})</span>`}</div>`)}
+    ${t.id && aktifler().length > 1 ? (() => { const l = aktifler(), i = l.findIndex(h => h.id === t.id); return i < 0 ? '' : kutu('Listedeki yeri', `<div class="fsayac"><button data-is="yukari" data-id="${t.id}" ${i ? '' : 'disabled'} aria-label="Yukarı taşı">↑</button><b>${i + 1}. sırada</b><button data-is="asagi" data-id="${t.id}" ${i < l.length - 1 ? '' : 'disabled'} aria-label="Aşağı taşı">↓</button></div>`); })() : ''}
     ${kutu('Açıklama (isteğe bağlı)', `<input type="text" id="fAcik" value="${kac(t.aciklama || '')}" placeholder="Örn. Yatmadan önce" maxlength="80">`)}
     ${m ? `<button class="oge fkitap" data-is="f-kitap"><div class="m">Kitap takibi<small>Okunan sayfalar Kütüphane'deki kitabına işlenir</small></div><span class="anahtar ${t.kitap ? 'acik' : ''}"></span></button>` : ''}
     </div><div class="butonlar">

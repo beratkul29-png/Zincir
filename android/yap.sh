@@ -7,7 +7,7 @@ BT=$(ls -d "$ANDROID_HOME"/build-tools/3[4-9]* | sort -V | tail -1); PL="$ANDROI
 [ -f "$PL" ] || yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" >/dev/null
 SURUM=$(sed -n "s/.*zincir-v\([0-9]*\).*/\1/p" $KOK/sw.js | head -1)
 # Web dosyaları: index.html'in istedikleri + okuyucu
-cp $KOK/{index.html,manifest.webmanifest} $KOK/*.css $KOK/*.js web/*.js $C/www/; rm $C/www/sw.js; cp -r $KOK/icons $KOK/pdf $C/www/
+cp $KOK/{index.html,manifest.webmanifest} $KOK/*.css $KOK/*.js web/*.js $C/www/; rm $C/www/sw.js; cp -r $KOK/icons $KOK/pdf $KOK/yazi $C/www/
 sed -i -e 's#<script src="veri.js">#<script src="apk-once.js"></script>\n&#' -e 's#<script src="sade.js"></script>#&\n<script src="apk-sonra.js"></script>#' $C/www/index.html
 [ "$(grep -c 'apk-' $C/www/index.html)" = 2 ]
 "$BT/aapt2" compile --dir res -o $C/res/res.zip

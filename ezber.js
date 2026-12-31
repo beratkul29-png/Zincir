@@ -154,7 +154,14 @@ function ezberBolumu() {
     return `<div class="ez-plan ez-hf ${t ? 'd' : ''}"><i>✓</i>${ezAdi(p.e, parcaYaz(p), p.a)}<span>${t ? 'tamam' : y ? `${y} / ${p.b - p.a}` : ''}</span></div>`;
   }).join('')}</div>`;
   if (tk.length) s += `<div class="ib-kart" data-ad="tekrar" data-acik><div class="ib-bas"><b>🔁 Bugün tekrar et</b><span>${tk.length} ezber</span></div>${tk.map(x =>
-    `<div class="tekrar-sat">${ayMetin(x) ? `<button class="tk-ad" data-is="ay-ac" data-v="${x.id}" data-n="0">${kac(x.ad)} ›</button>` : `<span>${kac(x.ad)}</span>`}<button data-is="ez-tekrar" data-v="${x.id}" data-n="0">Unuttum</button><button class="ar" data-is="ez-tekrar" data-v="${x.id}" data-n="1">Okudum</button></div>`).join('')}</div>`;
+    `<div class="tekrar-sat">${ayMetin(x) ? `<button class="tk-ad" data-is="ay-ac" data-v="${x.id}" data-n="0">${kac(x.ad)} ›</button>` : `<span>${kac(x.ad)}</span>`}<button data-is="ez-tekrar" data-v="${x.id}" data-n="0">Unuttum</button><button class="ar" data-is="ez-tekrar" data-v="${x.id}" data-n="1">Ezberimde</button></div>`).join('')}</div>`;
+  // Duhâ'dan Nâs'a bütün sûreler: ada dokununca tamamı açılır
+  const bil = bilinenSec();
+  s += `<div class="ib-kart" data-ad="duha" data-acik><div class="ib-bas"><b>📖 Duhâ'dan Nâs'a</b><span>${bil.size} / ${DUHA.length} ezberimde</span></div>${DUHA.map(ad => {
+    const x = S.ezber.liste.find(y => y.ad === ad), t = bil.has(ad);
+    return `<div class="ez-plan ez-hf ${t ? 'd' : ''}"><i>✓</i><button class="m" data-is="ay-sure" data-v="${kac(ad)}">${kac(ad)}<small>${sureBul(ad)[1]} âyet${t ? ' · ezberimde' : x && x.yapilan ? ` · ${x.yapilan} âyeti tamam` : ''}</small></button>
+      <button class="ez-dur ${t ? '' : 'ar'}" data-is="ez-durum" data-v="${kac(ad)}">${t ? 'Unuttum' : 'Ezberimde'}</button></div>`;
+  }).join('')}</div>`;
   // Sonraki haftalar
   const son = plan[plan.length - 1];
   if (son) s += `<div class="ib-kart" data-ad="plan" data-acik><div class="ib-bas"><b>🗓 Sonraki haftalar</b><span>${plan.length} hafta</span></div>
@@ -171,6 +178,12 @@ function ezberBolumu() {
     <label class="ez-hiz">Ramazan'da</label>${segment('ez-hizram', HIZLAR.slice(1).map((x, i) => [String(i + 1), x[1]]), String(S.ezber.hizRam))}
     <p class="not">Satır, mushaftaki satır uzunluğudur. Hızı değiştirince haftalar yeniden bölünür.</p></div>`;
   return s;
+}
+// Tek bir sûreyi ezberimde / unuttum yap; unutulan yeniden plana girer
+function sureDurum(ad) {
+  ezSec = bilinenSec(); const oldu = !ezSec.delete(ad); if (oldu) ezSec.add(ad);
+  S.ezber.cikar = S.ezber.cikar.filter(a => a !== ad);
+  ezberBilinenKaydet(); titret(); tost(oldu ? `✓ ${ad} ezberimde` : `${ad} yeniden ezber planına girdi`);
 }
 function ezberBilinenAc() {
   ezSec = bilinenSec();
@@ -233,12 +246,8 @@ function izleBekleyen() {
   const hb = haftaBasi(bugun());
   return [...izleGunleri(hb).slice(haftaIzlenen(hb)), ...izleGunleri(gunEkle(hb, 7))];
 }
-// Günü gelmiş ve bu hafta hâlâ izlenmemiş video
-function izleSimdi() {
-  const bk = anah(bugun()), v = izleKalan()[0];
-  return v && izleBekleyen()[0] <= bk ? v : null;
-}
-const izleOzet = () => { const v = izleKalan()[0]; return v ? { ad: v.ad, gunler: izleBekleyen(), saat: S.izle.saat } : null; };
+// Telefona video bildirimi kullanıcı isteğiyle kapalı gelir, İzle bölümünden açılır
+const izleOzet = () => { const v = izleKalan()[0]; return v && S.izle.hat ? { ad: v.ad, gunler: izleBekleyen(), saat: S.izle.saat } : null; };
 function izleHatirlat(b) {
   const o = izleOzet();
   if (!o || !o.gunler.includes(anah(bugun())) || simdiSaat() < o.saat || b.ids.includes('izle')) return;
@@ -259,7 +268,8 @@ function izleBolumu() {
     <div class="butonlar"><button class="btn" data-is="iz-tik" data-v="${v.id}">İzledim</button>${izleBag(v, '▶ Aç')}</div></div>`;
   else s += `<div class="bos kucuk" style="margin-top:12px">${biten.length ? 'Listedeki bütün videoları izledin.' : 'Listende henüz video yok. Bağlantı ekle, her hafta sıradakini hatırlatayım.'}</div>`;
   s += `<button class="btn ince" data-is="iz-yeni">+ Video bağlantısı ekle</button>`;
-  s += `<div class="ib-kart"><div class="ib-bas"><b>Ne zaman hatırlatayım?</b></div>
+  s += `<div class="ib-kart"><div class="ib-bas"><b>Haftanın video günü</b></div>
+    <button class="oge" style="padding-left:0;padding-right:0" data-is="iz-hat"><div class="m">Telefona bildirim gönder<small>Kapalıyken video için hiç bildirim gelmez</small></div><span class="anahtar ${z.hat ? 'acik' : ''}"></span></button>
     <div class="gunler">${GUNLER.map((g, i) => `<button class="${z.gun === i ? 'aktif' : ''}" data-is="iz-gun" data-v="${i}">${g}</button>`).join('')}</div>
     <label class="ayar-sat"><span>Saat</span><input type="time" id="izSaat" value="${z.saat}"></label>
     ${ayarSat('Haftada kaç video', z.normal, 'iz-sayi', 'normal', 'normal haftalarda')}${ayarSat("Ramazan'da kaç video", z.ramazan, 'iz-sayi', 'ramazan', 'haftada')}
@@ -285,11 +295,6 @@ function izleTakvim() {
   tost(`${l.length} video · dosyayı aç, takvime ekle`);
 }
 // Bugün sayfasındaki hatırlatmalar
-function ezberIzleUyarisi() {
-  const v = izleSimdi(), t = tekrarlar().length;
-  return (v ? `<div class="uyari">🎬 <span><b>Bu haftanın videosu:</b> ${kac(v.ad)}</span><button data-is="git-ib" data-v="izle">İzle</button></div>` : '')
-    + (t ? `<div class="uyari">🔁 <span>${t} ezberini tekrar etme zamanı.</span><button data-is="git-ib" data-v="ezber">Aç</button></div>` : '');
-}
 
 // Liste ya da hız değişti: haftayı ve bugünün başlanmamış payını yeniden hesapla
 function ezberYeni() { S.ezber.hafta = null; if (!ezberSay(anah(bugun()))) delete S.ezber.gunHedef[anah(bugun())]; }
@@ -304,6 +309,7 @@ function ezberTikla(is, el) {
     case 'ez-hiz': S.ezber.hiz = Number(v); ezberYeni(); kaydet(); return true;
     case 'ez-hizram': S.ezber.hizRam = Number(v); ezberYeni(); kaydet(); return true;
     case 'ez-bilinen': ezberBilinenAc(); return false;
+    case 'ez-durum': sureDurum(v); return true;
     case 'ez-hepsi': DUHA.forEach(ad => ezSec.add(ad)); document.querySelectorAll('.bil').forEach(x => x.classList.add('aktif')); return false;
     case 'ez-bilinen-kaydet': ezberBilinenKaydet(); sayfacikKapat(); window.scrollTo(0, 0); tost('Haftalık ezber planın hazır'); return true;
     case 'ez-tekrar': {
@@ -330,6 +336,7 @@ function ezberTikla(is, el) {
       ezberYeni(); kaydet(); sayfacikKapat(); return true;
     }
     case 'iz-tik': { const x = bulV(); x.izlendi = x.izlendi ? null : bk; kaydet(); titret(); return true; }
+    case 'iz-hat': S.izle.hat = !S.izle.hat; kaydet(); return true;
     case 'iz-gun': S.izle.gun = Number(v); kaydet(); return true;
     case 'iz-sayi': S.izle[v] = Math.max(1, Math.min(7, S.izle[v] + n)); kaydet(); return true;
     case 'iz-sil': if (!confirm('Bu video listeden silinsin mi?')) return false; S.izle.liste = S.izle.liste.filter(x => x.id !== v); S.izle.silinen.push(v); kaydet(); return true;
