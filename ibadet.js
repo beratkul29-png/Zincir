@@ -513,10 +513,14 @@ function muhasebeAc(k) {
     <div class="butonlar"><button class="btn" data-is="kapat">Vazgeç</button><button class="btn ana" data-is="muh-kaydet" data-k="${k}">Kaydet</button></div>`);
 }
 function hedefAc(id) {
-  const x = S.hedefler.find(y => y.id === id);
+  const x = S.hedefler.find(y => y.id === id), t = (x && x.tekrar) || null, tur = t ? t.t : 'bir', gunler = t && t.t === 'hafta' ? t.g : [], bitti = x && x.tamam;
   sayfacikAc(`<h3>📝 ${x ? 'Görevi düzenle' : 'Yeni görev'}</h3>
-    <div class="alan"><label>Görevin</label><input type="text" id="hdMetin" maxlength="100" value="${kac(x ? x.metin : '')}" placeholder="Örn. Ramazan'a kadar bir hatim"></div>
-    <div class="alan"><label>Ne zamana kadar? (isteğe bağlı)</label><input type="date" class="tarih-gir" id="hdBitis" value="${x ? x.bitis || '' : ''}"></div>
+    <div class="alan"><label>Görevin</label><input type="text" id="hdMetin" maxlength="100" value="${kac(x ? x.metin : '')}" placeholder="Örn. Kehf sûresini oku"></div>
+    ${bitti ? '' : `<div class="alan" id="hdTur" data-v="${tur}"><label>Ne sıklıkla?</label>${segment('hedef-tur', [['bir', 'Bir kez'], ['hafta', 'Her hafta'], ['ay', 'Her ay']], tur)}</div>
+    <div class="alan" data-hd="bir" ${tur === 'bir' ? '' : 'hidden'}><label>Ne zamana kadar? (isteğe bağlı)</label><input type="date" class="tarih-gir" id="hdBitis" value="${x ? x.bitis || '' : ''}"></div>
+    <div class="alan" data-hd="hafta" ${tur === 'hafta' ? '' : 'hidden'}><label>Hangi günler? (birden çok seçebilirsin)</label><div class="gunler" id="hdGunler">${GUNLER.map((g, i) => `<button class="${gunler.includes(i) ? 'aktif' : ''}" data-is="hedef-gun" data-v="${i}">${g}</button>`).join('')}</div></div>
+    <div class="alan" data-hd="ay" ${tur === 'ay' ? '' : 'hidden'}><label>Ayın kaçında? (1–31)</label><input type="number" id="hdAy" min="1" max="31" inputmode="numeric" value="${tur === 'ay' ? t.g : bugun().getDate()}"></div>
+    <p class="not" data-hd="tekrar" ${t ? '' : 'hidden'}>Günü gelince listene kendiliğinden düşer. Yapana kadar bekler, işaretleyince sıradaki güne geçer.</p>`}
     <div class="butonlar">${x ? `<button class="btn sil" data-is="hedef-sil" data-v="${x.id}">Sil</button>` : ''}<button class="btn" data-is="kapat">Vazgeç</button>
       <button class="btn ana" data-is="hedef-kaydet" data-v="${x ? x.id : ''}">Kaydet</button></div>`);
 }
@@ -587,14 +591,33 @@ function ibadetTikla(is, el) {
     case 'hedef-kaydet': {
       const metin = $('#hdMetin').value.trim();
       if (!metin) { tost('Görevini yaz'); return false; }
-      let x = S.hedefler.find(y => y.id === v);
+      let x = S.hedefler.find(y => y.id === v), tekrar = null;
+      const tur = x && x.tamam ? '' : $('#hdTur').dataset.v;
+      if (tur === 'hafta') {
+        const g = [...document.querySelectorAll('#hdGunler .aktif')].map(e => Number(e.dataset.v));
+        if (!g.length) { tost('En az bir gün seç'); return false; }
+        tekrar = { t: tur, g };
+      } else if (tur === 'ay') {
+        const g = Number($('#hdAy').value);
+        if (!(Number.isInteger(g) && g >= 1 && g <= 31)) { tost('1 ile 31 arasında bir gün yaz'); return false; }
+        tekrar = { t: tur, g };
+      }
       if (!x) S.hedefler.push(x = { id: yeniId('d') });
-      x.metin = metin; x.bitis = $('#hdBitis').value || '';
+      x.metin = metin;
+      if (tekrar) {
+        if (JSON.stringify(x.tekrar) !== JSON.stringify(tekrar)) { x.tekrar = tekrar; x.sonraki = sonrakiTekrar(tekrar, bugun()); }
+        x.bitis = '';
+        if (tekrarBekler(x)) tost(`🔁 ${tekrarYaz(tekrar)} · ilki ${kisaTarih(coz(x.sonraki))}`);
+      } else if (tur) { delete x.tekrar; delete x.sonraki; x.bitis = $('#hdBitis').value || ''; }
       kaydet(); sayfacikKapat(); return true;
     }
-    case 'hedef-tik': { const x = S.hedefler.find(y => y.id === v); x.tamam = x.tamam ? null : bk; if (x.tamam) tost('✅ Görev tamam, Allah kabul etsin'); kaydet(); titret(); return true; }
+    case 'hedef-tur':      // yazılan metin silinmesin diye form yeniden çizilmez
+      $('#hdTur').dataset.v = v; el.parentNode.querySelectorAll('button').forEach(e => e.classList.toggle('aktif', e === el));
+      document.querySelectorAll('[data-hd]').forEach(e => { e.hidden = e.dataset.hd === 'tekrar' ? v === 'bir' : e.dataset.hd !== v; }); return false;
+    case 'hedef-gun': el.classList.toggle('aktif'); return false;
+    case 'hedef-tik': gorevTik(S.hedefler.find(y => y.id === v)); kaydet(); titret(); return true;
     case 'hedef-sil':
-      if (!confirm('Bu görev silinsin mi?')) return false;
+      if (!confirm((S.hedefler.find(y => y.id === v) || {}).tekrar ? 'Bu görev bir daha gelmesin mi? Yaptıkların kayıtlı kalır.' : 'Bu görev silinsin mi?')) return false;
       S.hedefler = S.hedefler.filter(y => y.id !== v); kaydet(); sayfacikKapat(); return true;
   }
   return undefined;

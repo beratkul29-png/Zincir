@@ -54,18 +54,48 @@ function gorevOnerileri() {
   const sira = [...uygun.slice(bas), ...uygun.slice(0, bas)];
   return [...sira.filter(g => g[3]).slice(0, 1), ...sira.filter(g => !g[3])].slice(0, 3);
 }
-const gorevSat = x => {
-  const n = x.bitis ? gunFarki(bugun(), coz(x.bitis)) : null;
-  return `<div class="oge ${x.tamam ? 'bitti' : ''}"><button class="tik kucuk ${x.tamam ? 'd' : ''}" style="--c:var(--iyi)" data-is="hedef-tik" data-v="${x.id}" aria-label="Tamamlandı">✓</button>
-    <div class="m" data-is="hedef-ac" data-v="${x.id}">${kac(x.metin)}<small>${x.tamam ? kisaTarih(coz(x.tamam)) + ' tarihinde yapıldı' : x.bitis ? `${kisaTarih(coz(x.bitis))} · ${n > 0 ? n + ' gün kaldı' : n === 0 ? 'bugün son gün' : 'süresi geçti'}` : 'Süresiz'}</small></div></div>`;
+// Tekrarlayan görev: gününde listeye düşer, yapılana kadar bir kere bekler, yapılınca sıradaki güne geçer
+function sonrakiTekrar(t, d) {
+  for (let i = 0; i < 63; i++, d = gunEkle(d, 1)) {
+    if (t.t === 'hafta' ? t.g.includes(haftaGunu(d)) : d.getDate() === Math.min(t.g, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())) return anah(d);
+  }
+  return null;
+}
+const tekrarYaz = t => t.t === 'ay' ? `Her ayın ${t.g}. günü` : t.g.length === 7 ? 'Her gün' : 'Her ' + t.g.map(i => GUN_UZUN[(i + 1) % 7].toLocaleLowerCase('tr')).join(', ').replace(/, ([^,]+)$/, ' ve $1');
+function gorevTik(x) {
+  const bk = anah(bugun());
+  if (x.tamam && x.kaynak) {      // yapılmış bir tekrar geri alınıyor
+    const k = S.hedefler.find(y => y.id === x.kaynak);
+    if (k && k.tekrar) { S.hedefler = S.hedefler.filter(y => y !== x); if (x.vade < k.sonraki) k.sonraki = x.vade; return; }
+    delete x.kaynak; delete x.vade; x.tamam = null; return;
+  }
+  if (x.tekrar) {
+    S.hedefler.push({ id: yeniId('d'), metin: x.metin, bitis: '', tamam: bk, kaynak: x.id, vade: x.sonraki });
+    x.sonraki = sonrakiTekrar(x.tekrar, gunEkle(bugun(), 1));
+    tost(`✅ Allah kabul etsin · sıradaki ${kisaTarih(coz(x.sonraki))}`); return;
+  }
+  x.tamam = x.tamam ? null : bk;
+  if (x.tamam) tost('✅ Görev tamam, Allah kabul etsin');
+}
+const gorevAlt = x => {
+  if (x.tamam) return kisaTarih(coz(x.tamam)) + ' tarihinde yapıldı';
+  if (x.tekrar) { const n = gunFarki(coz(x.sonraki), bugun()); return `🔁 ${tekrarYaz(x.tekrar)}${n > 0 ? ` · ${n} gündür bekliyor` : n === 0 ? ' · bugün' : ` · sıradaki ${kisaTarih(coz(x.sonraki))}`}`; }
+  if (!x.bitis) return 'Süresiz';
+  const n = gunFarki(bugun(), coz(x.bitis));
+  return `${kisaTarih(coz(x.bitis))} · ${n > 0 ? n + ' gün kaldı' : n === 0 ? 'bugün son gün' : 'süresi geçti'}`;
 };
-const acikGorev = () => S.hedefler.filter(x => !x.tamam).sort((a, b) => (a.bitis || '9').localeCompare(b.bitis || '9'));
+const gorevSat = x => `<div class="oge ${x.tamam ? 'bitti' : ''}"><button class="tik kucuk ${x.tamam ? 'd' : ''}" style="--c:var(--iyi)" data-is="hedef-tik" data-v="${x.id}" aria-label="Tamamlandı">✓</button>
+    <div class="m" data-is="hedef-ac" data-v="${x.id}">${kac(x.metin)}<small>${gorevAlt(x)}</small></div></div>`;
+const tekrarBekler = x => x.tekrar && x.sonraki > anah(bugun());      // günü henüz gelmemiş
+const acikGorev = () => S.hedefler.filter(x => !x.tamam && !tekrarBekler(x)).sort((a, b) => (a.bitis || a.sonraki || '9').localeCompare(b.bitis || b.sonraki || '9'));
+const gelecekGorev = () => S.hedefler.filter(tekrarBekler).sort((a, b) => a.sonraki.localeCompare(b.sonraki));
 function gorevBolumu() {
-  const acik = acikGorev();
+  const acik = acikGorev(), gelecek = gelecekGorev();
   const biten = S.hedefler.filter(x => x.tamam).sort((a, b) => b.tamam.localeCompare(a.tamam)), oneri = gorevOnerileri();
   let h = `<h2>Görevlerim${acik.length ? ' · ' + acik.length : ''}</h2>`;
-  h += acik.length ? `<div class="grup">${acik.map(gorevSat).join('')}</div>` : `<div class="bos kucuk">Onayladığın görev yok. Aşağıdan birini onayla ya da kendin yaz.</div>`;
+  h += acik.length ? `<div class="grup">${acik.map(gorevSat).join('')}</div>` : `<div class="bos kucuk">Bekleyen görevin yok. Aşağıdan birini onayla ya da kendin yaz.</div>`;
   h += `<button class="btn ince" data-is="hedef-ac">+ Kendi görevimi yaz</button>`;
+  if (gelecek.length) h += `<h2>Günü gelince listene düşecekler</h2><div class="grup">${gelecek.map(x => `<button class="oge" data-is="hedef-ac" data-v="${x.id}"><div class="m">${kac(x.metin)}<small>${gorevAlt(x)}</small></div><span class="ok">›</span></button>`).join('')}</div>`;
   h += `<h2>Yaptığım görevler${biten.length ? ' · ' + biten.length : ''}</h2>` + (biten.length ? `<div class="grup">${biten.slice(0, 3).map(gorevSat).join('')}</div>${biten.length > 3 ? `<button class="btn ince" data-is="gorev-gecmis">Hepsini gör · ${biten.length} görev</button>` : ''}`
     : `<div class="bos kucuk">Tamamladığın her görev, tarihiyle burada birikir.</div>`);
   if (oneri.length) h += `<h2>Senin için öneriler</h2><div class="grup">${oneri.map(([id, ad, gun]) => `<div class="oge gorev-on"><div class="m">${kac(ad)}<small>${gun} gün içinde</small></div>
@@ -82,9 +112,9 @@ function gorevGecmisi() {
 }
 // Bugün'deki görevler: en yakın beşi, yerinde işaretlenir
 function gorevOzeti() {
-  const l = acikGorev();
+  const l = acikGorev(), [s] = gelecekGorev();
   return `<div class="baslik-sat"><h2>Görevlerim${l.length ? ' · ' + l.length : ''}</h2><button class="tumu" data-is="git-gorev">${l.length > 5 ? 'Hepsini gör' : 'Öneriler ve yapılanlar'} ›</button></div>
-    ${l.length ? `<div class="grup">${l.slice(0, 5).map(gorevSat).join('')}</div>` : '<p class="not">Bekleyen görevin yok.</p>'}<button class="btn ince" data-is="hedef-ac">+ Kendi görevimi yaz</button>`;
+    ${l.length ? `<div class="grup">${l.slice(0, 5).map(gorevSat).join('')}</div>` : `<p class="not">Bekleyen görevin yok.${s ? ` Sıradaki ${kisaTarih(coz(s.sonraki))}: ${kac(s.metin)}` : ''}</p>`}<button class="btn ince" data-is="hedef-ac">+ Kendi görevimi yaz</button>`;
 }
 
 // ---------- Çizgi / sütun grafiği geçişi ----------

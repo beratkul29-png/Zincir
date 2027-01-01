@@ -21,7 +21,7 @@ function bosDurum() {
     ibadet: bosIbadet(),     // namaz, oruç, zikir, kaza, hatim (ibadet.js)
     ezber: bosEzber(), izle: bosIzle(),   // ezber.js
     muhasebe: {},             // { haftaBaşı: { iyi, zor, hedef } }
-    hedefler: [],             // görevler: { id, metin, bitis, tamam, oneri }
+    hedefler: [],             // görevler: { id, metin, bitis, tamam, oneri } · tekrarlayan: + { tekrar: { t: 'hafta' | 'ay', g }, sonraki }; her yapılışı { kaynak, vade } ile ayrı kayıt olur
     gorevGec: {},             // { önerilen görev: geçildiği / onaylandığı gün }
     okuma: {}, okMod: {}, pdfler: [],    // kütüphane: { kitapId: sayfa }, kullanıcının PDF'leri
     ayar: { saat: '21:00', bildirim: false, sonYedek: null, sonKitap: null },
