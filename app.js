@@ -484,8 +484,7 @@ function seciliAliskanlik() {
 
 function ciz() {
   document.querySelectorAll('.alt-menu button').forEach(b => b.classList.toggle('aktif', b.dataset.sayfa === U.sayfa));
-  $('#fab').style.display = (U.sayfa === 'bugun' || U.sayfa === 'kitap') ? '' : 'none';
-  $('#fab').setAttribute('aria-label', U.sayfa === 'kitap' ? 'Kitap ekle' : 'Alışkanlık ekle');
+  $('#fab').style.display = U.sayfa === 'kitap' ? '' : 'none';      // yeni alışkanlık Zincir'de listenin altından eklenir
   $('#ustTarih').textContent = uzunTarih(bugun());
   $('#ibadetAd').textContent = sezonBilgi(bugun()).icinde ? 'Üç Aylar' : 'İbadet';
   const m = $('#sayfa');
@@ -495,38 +494,27 @@ function ciz() {
   const kay = m.querySelector('.z-kay'); if (kay) kay.scrollLeft = kay.scrollWidth;      // takvim bugünü göstersin
 }
 
-// ---------- Bugün ----------
+// ---------- Bugün: âyet, hadis ve görevler. Alışkanlıklar Zincir'de işaretlenir ----------
 function bugunSayfasi() {
-  const l = aktifler();
-  const k = anah(U.gun);
-  const bugunMu = k === anah(bugun());
-  const fark = gunFarki(U.gun, bugun());
-  const etiket = bugunMu ? 'Bugün' : fark === 1 ? 'Dün' : uzunTarih(U.gun).split(' ').slice(0, 2).join(' ');
-  let h = `<div class="gun-sec">
-    <button data-is="gun-geri" aria-label="Önceki gün">‹</button>
-    <div class="orta">${etiket}<small>${uzunTarih(U.gun)}</small></div>
-    <button data-is="gun-ileri" ${bugunMu ? 'disabled' : ''} aria-label="Sonraki gün">›</button></div>`;
-
-  if (!l.length) {
-    return h + (bugunMu ? ydkUyari() + gununIcerigi() + bltUyari() : '') + `<div class="bos"><div class="buyuk">🌱</div><b>Henüz alışkanlık yok</b><br>Sağ alttaki <b>+</b> ile ilkini ekle: kitap okuma, spor, su…<br><button class="btn ana" style="margin-top:16px;padding:12px 20px" data-is="prog-ac">🌙 İbadet programı kur</button>${bltAcik() ? '' : '<br><button class="kucuk-btn" style="margin-top:12px" data-is="blt-ac">☁️ Buluttaki yedeğimi geri getir</button>'}</div>`;
-  }
+  U.gun = bugun();
+  return yedekUyarisi() + hatUyari() + gununIcerigi() + (aktifler().length ? '' : ilkAliskanlik()) + gorevOzeti();
+}
+const ilkAliskanlik = () => `<div class="bos"><div class="buyuk">🌱</div><b>Henüz alışkanlık yok</b><br>İlkini ekle: kitap okuma, spor, su…<br><button class="btn ana" style="margin-top:16px;padding:12px 20px" data-is="yeni-al">+ Yeni alışkanlık</button><br><button class="btn" style="margin-top:10px;padding:12px 20px" data-is="prog-ac">🌙 İbadet programı kur</button>${bltAcik() ? '' : '<br><button class="kucuk-btn" style="margin-top:12px" data-is="blt-ac">☁️ Buluttaki yedeğimi geri getir</button>'}</div>`;
+// Zincir sayfasındaki işaretleme kartları, U.gun günü için (Liste / Ay / Yıl)
+function aliskanlikKartlari(gor) {
+  const l = aktifler(), k = anah(U.gun);
   // Haftalık hedefi zaten tutmuş alışkanlıklar ayrı ve soluk gösterilir
   const plan = l.filter(x => gerekli(x, U.gun) || tamam(x, k)), disi = l.filter(x => !plan.includes(x));
-  const mola = molaMi(k);
-  if (mola) {
-    h += `<div class="uyari mola">❄ <span><b>Mola günü.</b> Zincirler dondu, bugün yapmasan da kırılmaz.</span><button data-is="mola">Kaldır</button></div>`;
+  let h = '';
+  if (molaMi(k)) {
+    h += `<div class="uyari mola">❄ <span><b>Mola günü.</b> Zincirler dondu, yapmasan da kırılmaz.</span><button data-is="mola">Kaldır</button></div>`;
   } else if (plan.length) {
-    const yapilan = plan.filter(x => tamam(x, k)).length;
-    const yuzde = Math.round(yapilan / plan.length * 100);
+    const yapilan = plan.filter(x => tamam(x, k)).length, yuzde = Math.round(yapilan / plan.length * 100);
     h += `<div class="ilerleme"><div class="cubuk"><div class="dolu" style="width:${yuzde}%"></div></div>
       <div class="yazi"><span>${yapilan} / ${plan.length} tamamlandı</span><span>%${yuzde}</span></div></div>`;
   }
-  if (bugunMu) h += gununIcerigi();
-  h += yedekUyarisi() + (bugunMu ? hatUyari() + gorevSatiri() : '');
-  const gor = anaGorunum(), kartCiz = gor === 'yil' ? panoKart : gor === 'ay' ? ayKart : kart;
+  const kartCiz = gor === 'yil' ? panoKart : gor === 'ay' ? ayKart : kart;
   const sar = icerik => gor === 'ay' ? `<div class="ay-pano">${icerik}</div>` : icerik;
-  h += `<div class="baslik-sat"><h2>Alışkanlıklar</h2><div class="mini-seg">${[['liste', '☰ Liste'], ['ay', '▦ Ay'], ['yil', '⣿ Yıl']].map(([v, e]) =>
-    `<button class="${gor === v ? 'aktif' : ''}" data-is="gorunum" data-v="${v}">${e}</button>`).join('')}</div></div>`;
   h += plan.length ? sar(plan.map(x => kartCiz(x, k)).join('')) : `<p class="not">Bu gün için bekleyen alışkanlık yok.</p>`;
   if (disi.length) h += `<h2>Bu haftanın hedefi tamam ✓</h2>` + sar(disi.map(x => kartCiz(x, k, true)).join(''));
   if (gor !== 'liste') h += `<p class="not">Simgeye dokun: işaretle${l.some(x => x.tur === 'miktar') ? ' / artır' : ''}. Ada dokun: not, düzenle, paylaş.</p>`;
@@ -1133,6 +1121,7 @@ document.addEventListener('click', e => {
     case 'duzenle': return formAc(h);
     case 'sec': U.secili = el.dataset.id; break;
     case 'idon': U.iDonem = el.dataset.v; break;
+    case 'yeni-al': return formAc(null);
     case 'gun-git': return gunAc(bul(el.dataset.id), el.dataset.k);
     case 'yukari': case 'asagi': tasi(el.dataset.id, is === 'yukari' ? -1 : 1); formOku(); formCiz(); break;      // düzenleme penceresindeki sıra okları
     case 'arsivden': h.arsiv = false; kaydet(); tost(`${h.ad} geri alındı`); break;
@@ -1247,9 +1236,9 @@ document.addEventListener('click', e => {
 });
 
 document.querySelectorAll('.alt-menu button').forEach(b => b.addEventListener('click', () => {
-  U.sayfa = b.dataset.sayfa; U.zDetay = false; window.scrollTo(0, 0); ciz();
+  U.sayfa = b.dataset.sayfa; U.zDetay = false; U.gun = bugun(); window.scrollTo(0, 0); ciz();
 }));
-$('#fab').addEventListener('click', () => U.sayfa === 'kitap' ? kitapFormAc(null) : formAc(null));
+$('#fab').addEventListener('click', () => kitapFormAc(null));
 
 document.addEventListener('change', e => {
   if (e.target.id === 'orSaat') { S.ibadet.orucSaat = e.target.value || '21:00'; kaydet(); }
@@ -1470,12 +1459,12 @@ function temaUygula() {
 matchMedia('(prefers-color-scheme: light)').addEventListener?.('change', temaUygula);
 temaUygula();
 // Bildirimden açılınca ilgili bölüme git
-function bolumAc(ac) { if (!ac) return; sayfacikKapat(); U.sayfa = 'ibadet'; U.iGor = ac; ciz(); }
+function bolumAc(ac) { if (!ac) return; sayfacikKapat(); U.zDetay = false; if (ac === 'zincir') { U.sayfa = ac; U.gun = bugun(); } else { U.sayfa = 'ibadet'; U.iGor = ac; } ciz(); }
 navigator.serviceWorker?.addEventListener('message', e => bolumAc(e.data && e.data.ac));
 hazirListeyiEkle(); ezberGuncelle();
 rozetKontrol(true);   // geçmişte zaten kazanılmış rozetleri sessizce işle
 ciz();
 hatirlatKontrol();
 durumuSwyeYaz();
-if (new URLSearchParams(location.search).get('ac')) { const ac = new URLSearchParams(location.search).get('ac'); history.replaceState(null, '', './'); if (['izle', 'ramazan'].includes(ac)) bolumAc(ac); }
+if (new URLSearchParams(location.search).get('ac')) { const ac = new URLSearchParams(location.search).get('ac'); history.replaceState(null, '', './'); if (['izle', 'ramazan', 'zincir'].includes(ac)) bolumAc(ac); }
 bltBaslat(); zincirBaslat(); ydkBaslat(); gunlukBaslat(); ktpBaslat(); pushBaslat();

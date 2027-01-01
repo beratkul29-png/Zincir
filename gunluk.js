@@ -54,18 +54,19 @@ function gorevOnerileri() {
   const sira = [...uygun.slice(bas), ...uygun.slice(0, bas)];
   return [...sira.filter(g => g[3]).slice(0, 1), ...sira.filter(g => !g[3])].slice(0, 3);
 }
+const gorevSat = x => {
+  const n = x.bitis ? gunFarki(bugun(), coz(x.bitis)) : null;
+  return `<div class="oge ${x.tamam ? 'bitti' : ''}"><button class="tik kucuk ${x.tamam ? 'd' : ''}" style="--c:var(--iyi)" data-is="hedef-tik" data-v="${x.id}" aria-label="Tamamlandı">✓</button>
+    <div class="m" data-is="hedef-ac" data-v="${x.id}">${kac(x.metin)}<small>${x.tamam ? kisaTarih(coz(x.tamam)) + ' tarihinde yapıldı' : x.bitis ? `${kisaTarih(coz(x.bitis))} · ${n > 0 ? n + ' gün kaldı' : n === 0 ? 'bugün son gün' : 'süresi geçti'}` : 'Süresiz'}</small></div></div>`;
+};
+const acikGorev = () => S.hedefler.filter(x => !x.tamam).sort((a, b) => (a.bitis || '9').localeCompare(b.bitis || '9'));
 function gorevBolumu() {
-  const bg = bugun(), acik = S.hedefler.filter(x => !x.tamam).sort((a, b) => (a.bitis || '9').localeCompare(b.bitis || '9'));
+  const acik = acikGorev();
   const biten = S.hedefler.filter(x => x.tamam).sort((a, b) => b.tamam.localeCompare(a.tamam)), oneri = gorevOnerileri();
-  const sat = x => {
-    const n = x.bitis ? gunFarki(bg, coz(x.bitis)) : null;
-    return `<div class="oge ${x.tamam ? 'bitti' : ''}"><button class="tik kucuk ${x.tamam ? 'd' : ''}" style="--c:var(--iyi)" data-is="hedef-tik" data-v="${x.id}" aria-label="Tamamlandı">✓</button>
-      <div class="m" data-is="hedef-ac" data-v="${x.id}">${kac(x.metin)}<small>${x.tamam ? kisaTarih(coz(x.tamam)) + ' tarihinde yapıldı' : x.bitis ? `${kisaTarih(coz(x.bitis))} · ${n > 0 ? n + ' gün kaldı' : n === 0 ? 'bugün son gün' : 'süresi geçti'}` : 'Süresiz'}</small></div></div>`;
-  };
   let h = `<h2>Görevlerim${acik.length ? ' · ' + acik.length : ''}</h2>`;
-  h += acik.length ? `<div class="grup">${acik.map(sat).join('')}</div>` : `<div class="bos kucuk">Onayladığın görev yok. Aşağıdan birini onayla ya da kendin yaz.</div>`;
+  h += acik.length ? `<div class="grup">${acik.map(gorevSat).join('')}</div>` : `<div class="bos kucuk">Onayladığın görev yok. Aşağıdan birini onayla ya da kendin yaz.</div>`;
   h += `<button class="btn ince" data-is="hedef-ac">+ Kendi görevimi yaz</button>`;
-  h += `<h2>Yaptığım görevler${biten.length ? ' · ' + biten.length : ''}</h2>` + (biten.length ? `<div class="grup">${biten.slice(0, 3).map(sat).join('')}</div>${biten.length > 3 ? `<button class="btn ince" data-is="gorev-gecmis">Hepsini gör · ${biten.length} görev</button>` : ''}`
+  h += `<h2>Yaptığım görevler${biten.length ? ' · ' + biten.length : ''}</h2>` + (biten.length ? `<div class="grup">${biten.slice(0, 3).map(gorevSat).join('')}</div>${biten.length > 3 ? `<button class="btn ince" data-is="gorev-gecmis">Hepsini gör · ${biten.length} görev</button>` : ''}`
     : `<div class="bos kucuk">Tamamladığın her görev, tarihiyle burada birikir.</div>`);
   if (oneri.length) h += `<h2>Senin için öneriler</h2><div class="grup">${oneri.map(([id, ad, gun]) => `<div class="oge gorev-on"><div class="m">${kac(ad)}<small>${gun} gün içinde</small></div>
     <button class="kucuk-btn" data-is="gorev-gec" data-v="${id}">Geç</button><button class="kucuk-btn onay" data-is="gorev-onay" data-v="${id}">Onayla</button></div>`).join('')}</div><p class="not">Onaylamadığın hiçbir görev listene girmez.</p>`;
@@ -79,9 +80,11 @@ function gorevGecmisi() {
     ${Object.entries(ay).map(([a, g]) => `<h2>${AYLAR[Number(a.slice(5)) - 1]} ${a.slice(0, 4)} · ${g.length}</h2>${g.map(x => `<div class="gec-sat"><i>✓</i><div>${kac(x.metin)}</div><span>${kisaTarih(coz(x.tamam))}</span></div>`).join('')}`).join('')}
     <div class="butonlar" style="margin-top:18px"><button class="btn" data-is="kapat">Kapat</button></div>`);
 }
-function gorevSatiri() {
-  const n = S.hedefler.filter(x => !x.tamam).length;
-  return n ? `<button class="z-rozet" data-is="git-gorev">📝 Görevlerim <span>${n} görev bekliyor ›</span></button>` : '';
+// Bugün'deki görevler: en yakın beşi, yerinde işaretlenir
+function gorevOzeti() {
+  const l = acikGorev();
+  return `<div class="baslik-sat"><h2>Görevlerim${l.length ? ' · ' + l.length : ''}</h2><button class="tumu" data-is="git-gorev">${l.length > 5 ? 'Hepsini gör' : 'Öneriler ve yapılanlar'} ›</button></div>
+    ${l.length ? `<div class="grup">${l.slice(0, 5).map(gorevSat).join('')}</div>` : '<p class="not">Bekleyen görevin yok.</p>'}<button class="btn ince" data-is="hedef-ac">+ Kendi görevimi yaz</button>`;
 }
 
 // ---------- Çizgi / sütun grafiği geçişi ----------

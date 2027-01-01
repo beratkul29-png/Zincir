@@ -32,7 +32,7 @@ public class Ana extends Activity {
     String ac = ac(getIntent());
     web.loadUrl(ADRES + (ac.isEmpty() || b != null ? "" : "?ac=" + ac));
   }
-  private static String ac(Intent i) { String s = i == null ? null : i.getStringExtra("ac"); return "izle".equals(s) || "ramazan".equals(s) ? s : ""; }
+  private static String ac(Intent i) { String s = i == null ? null : i.getStringExtra("ac"); return "izle".equals(s) || "ramazan".equals(s) || "zincir".equals(s) ? s : ""; }
   @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); String s = ac(i); if (!s.isEmpty()) web.evaluateJavascript("bolumAc('" + s + "')", null); }
   @Override public void onBackPressed() { web.evaluateJavascript("window.apkGeri?apkGeri():0", s -> { if (!"1".equals(s)) moveTaskToBack(true); }); }
   @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }

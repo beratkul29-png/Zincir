@@ -113,7 +113,7 @@ function ramazanBolumu() {
   const kutu = (e, v, a) => `<div class="kutu"><div class="e">${e}</div><div class="s">${v}<small>${a}</small></div></div>`;
   let h = `<div class="uclu">${kutu('🌙 Oruç zinciri', orucZincir(), 'oruç')}${kutu('🕌 5 vakit', ardisik(x => namazSay(x) === 5), 'gün')}${kutu('📿 Zikir', ardisik(x => zikirSay(x) > 0), 'gün')}</div>`;
   if (!program) h += `<div class="program-cagri"><b>Kendine bir program kur</b>
-    <p>Namaz, Kur'an, zikir gibi hedeflerini seç. Bugün sayfana eklenir, zincirin ve gelişimin onlarla birlikte ilerler.</p>
+    <p>Namaz, Kur'an, zikir gibi hedeflerini seç. Zincir sayfana eklenir, zincirin ve gelişimin onlarla birlikte ilerler.</p>
     <button class="btn ana" data-is="prog-ac">Programı kur</button></div>`;
   if (ram) h += ramListeKarti(k, sb.s);
   h += `<div class="ib-kart"><div class="ib-bas"><b>🕌 Namaz</b><span>${gunYaz} ${namazSay(k)}/5 vakit</span></div>${vakitDugmeleri(k)}

@@ -294,7 +294,6 @@ function izleTakvim() {
   indir(new File([sat.join('\r\n')], 'videolar.ics', { type: 'text/calendar' }));
   tost(`${l.length} video · dosyayı aç, takvime ekle`);
 }
-// Bugün sayfasındaki hatırlatmalar
 
 // Liste ya da hız değişti: haftayı ve bugünün başlanmamış payını yeniden hesapla
 function ezberYeni() { S.ezber.hafta = null; if (!ezberSay(anah(bugun()))) delete S.ezber.gunHedef[anah(bugun())]; }

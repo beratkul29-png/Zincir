@@ -70,7 +70,7 @@ function bagGecmis(h) {
   const kaynak = { namaz: S.ibadet.namaz, zikir: S.ibadet.zikir, kaza: S.ibadet.kaza.kilinan, ezber: S.ezber.kayit }[h.bag];
   for (const k of Object.keys(kaynak || {})) { const v = BAG_SAY[h.bag](k); if (v) (S.kayit[h.id] = S.kayit[h.id] || {})[k] = v; }
 }
-// Bugün sayfasındaki + / − ile değişen miktarı ibadet kaydına işle
+// Zincir listesindeki + / − ile değişen miktarı ibadet kaydına işle
 function bagaIsle(h, k, fark) {
   if (!fark) return;
   if (h.bag === 'kuran') hatimKontrol();
@@ -575,7 +575,7 @@ function ibadetTikla(is, el) {
     case 'prog-ac': progAc(); return false;
     case 'prog-d': prog.d = Number(v); progCiz(); return false;
     case 'prog-t': if (!prog.sec.delete(v)) prog.sec.add(v); progCiz(); return false;
-    case 'prog-kaydet': progUygula(); sayfacikKapat(); tost('Programın hazır, Bugün sayfanda'); return true;
+    case 'prog-kaydet': progUygula(); sayfacikKapat(); tost('Programın hazır, Zincir sayfanda'); return true;
     case 'muh-ac': muhasebeAc(el.dataset.k); return false;
     case 'muh-kaydet': {
       const m = {};

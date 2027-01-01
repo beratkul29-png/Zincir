@@ -64,8 +64,8 @@ public class Alarm extends BroadcastReceiver {
       if (!adlar.isEmpty()) {
         JSONArray sz = d.optJSONArray("sozler"); int n = sz == null ? 0 : sz.length();
         String soz = n == 0 ? "Zinciri kırma!" : sz.optString(t.get(Calendar.DAY_OF_YEAR) % n);
-        if (adlar.size() == 1) goster(c, adlar.get(0) + " zamanı ⏰", soz, "gunluk", "");
-        else goster(c, "Zinciri kırma! 🌱", String.join(", ", adlar) + " · " + soz, "gunluk", "");
+        if (adlar.size() == 1) goster(c, adlar.get(0) + " zamanı ⏰", soz, "gunluk", "zincir");
+        else goster(c, "Zinciri kırma! 🌱", String.join(", ", adlar) + " · " + soz, "gunluk", "zincir");
       }
     }
     if (giden.size() == once) return;

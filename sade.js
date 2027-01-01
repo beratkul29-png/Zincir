@@ -32,15 +32,12 @@ kart = function (h, k, plansiz) {
 };
 // Çizimden sonra: başlık sayfanın adı olur, gün okları başlığa taşınır, başlıklardaki simgeler gizlenir
 function sadelestir() {
-  const bg = anah(U.gun) === anah(bugun()), gunlu = U.sayfa === 'bugun' || (U.sayfa === 'ibadet' && U.iGor === 'ramazan');
-  $('.baslik').textContent = U.sayfa === 'bugun' && !bg ? (gunFarki(U.gun, bugun()) === 1 ? 'Dün' : kisaTarih(U.gun)) : U.sayfa === 'ibadet' ? $('#ibadetAd').textContent : SAYFA_AD[U.sayfa] || 'Gelişim';
+  const bg = anah(U.gun) === anah(bugun()), gunlu = (U.sayfa === 'zincir' && !U.zDetay && !!aktifler().length && anaGorunum() !== 'hafta') || (U.sayfa === 'ibadet' && U.iGor === 'ramazan');
+  $('.baslik').textContent = U.sayfa === 'zincir' && gunlu && !bg ? (gunFarki(U.gun, bugun()) === 1 ? 'Dün' : kisaTarih(U.gun)) : U.sayfa === 'ibadet' ? $('#ibadetAd').textContent : SAYFA_AD[U.sayfa] || 'Gelişim';
   $('#ustTarih').textContent = uzunTarih(gunlu ? U.gun : bugun());
   document.querySelectorAll('.ust-ok').forEach((b, i) => { b.style.display = gunlu ? '' : 'none'; b.disabled = i === 1 && bg; });
   document.querySelectorAll('#sayfa .gun-sec').forEach(e => e.classList.add('tasindi'));
   document.querySelectorAll('.ib-bas b, .bolum-bas > span, .uclu .e, .mini-seg button').forEach(e => { const n = e.firstChild; if (n && n.nodeType === 3) n.data = n.data.replace(/^[^\p{L}\d+]+/u, ''); });
-  $('#fab').classList.toggle('gizli', U.sayfa === 'bugun' && !!aktifler().length);   // Bugün'de listenin sonundaki satır aynı işi görür
-  const son = [...document.querySelectorAll('#sayfa > .kart, #sayfa > .pano-kart, #sayfa > .ay-pano')].pop();
-  if (U.sayfa === 'bugun' && son && !$('.yeni-sat')) { son.insertAdjacentHTML('afterend', '<button class="yeni-sat">+ Yeni alışkanlık</button>'); $('.yeni-sat').onclick = () => formAc(null); }
 }
 new MutationObserver(sadelestir).observe($('#sayfa'), { childList: true });
 ciz();

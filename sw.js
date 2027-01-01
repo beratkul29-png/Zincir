@@ -1,5 +1,5 @@
 // Gelişim service worker: çevrimdışı çalışma + hatırlatıcı bildirimi
-const SURUM = 'zincir-v30';
+const SURUM = 'zincir-v31';
 const DOSYALAR = ['./', 'index.html', 'style.css', 'sade.css', 'app.js', 'sade.js', 'ibadet.js', 'kuran.js', 'ezber.js', 'ayet.js', 'ramazan.js', 'bulut.js', 'zincir.js', 'veri.js', 'yedek.js', 'gunluk.js', 'kutuphane.js', 'push.js', 'manifest.webmanifest',
   'icons/gelisim-512.png', 'icons/gelisim-maske-512.png', 'icons/gelisim-rozet.png', 'yazi/ScheherazadeNew-Regular.ttf'];
 
@@ -29,7 +29,7 @@ self.addEventListener('fetch', e => {
 self.addEventListener('notificationclick', e => {
   e.notification.close();
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => {
-    const ac = (e.notification.data || {}).ac;
+    const ac = (e.notification.data || {}).ac || (e.notification.tag === 'gunluk' ? 'zincir' : '');      // alışkanlık hatırlatması işaretleme sayfasını açar
     for (const c of cs) if ('focus' in c) { if (ac) c.postMessage({ ac }); return c.focus(); }
     return self.clients.openWindow(ac ? './?ac=' + ac : './');
   }));

@@ -51,8 +51,14 @@ function zincirSayfasi() {
   return h ? zincirDetay(h) : zincirListe();
 }
 function zincirListe() {
-  const l = aktifler(), oruc = orucIlk();
-  if (!l.length && !oruc) return `<div class="bos"><div class="buyuk">🌱</div>Zincir görmek için önce bir alışkanlık ekle.</div>`;
+  const l = aktifler(), oruc = orucIlk(), tum = rozetListesi();
+  if (!l.length && !oruc) return ilkAliskanlik();
+  const gor = l.length ? anaGorunum() : 'hafta';
+  return `<div class="mini-seg z-gor">${[['liste', 'Liste'], ['hafta', 'Hafta'], ['ay', 'Ay'], ['yil', 'Yıl']].map(([v, e]) => `<button class="${gor === v ? 'aktif' : ''}" data-is="gorunum" data-v="${v}">${e}</button>`).join('')}</div>`
+    + (gor === 'hafta' ? zincirHafta(l, oruc) : aliskanlikKartlari(gor))
+    + `<button class="yeni-sat" data-is="yeni-al">+ Yeni alışkanlık</button><button class="z-rozet" data-is="rozetler">Rozetlerim <span>${tum.filter(r => r.ok).length} / ${tum.length} ›</span></button>`;
+}
+function zincirHafta(l, oruc) {
   const gunler = Array.from({ length: LISTE_GUN }, (_, i) => gunEkle(bugun(), -i));
   const sat = l.map(h => {
     const ilk = ilkKayit(h);
@@ -66,10 +72,8 @@ function zincirListe() {
     const k = anah(d), s = orucSonuc(k);
     return `<button class="z-h ${s === 'd' ? 'd' : ''}" data-is="oruc-ac" data-k="${k}" aria-label="Oruç, ${kisaTarih(d)}">${s === 'd' ? '✓' : s === 'mz' ? '–' : ramazanMi(k) && k > oruc && k !== anah(bugun()) ? '×' : '·'}</button>`;
   }).join('')}</div>` : '';
-  const tum = rozetListesi();
   return `<div class="z-liste"><div class="z-sat z-bas"><span></span>${gunler.map((d, i) => `<span class="${i ? '' : 'bg'}">${GUNLER[haftaGunu(d)]}<br>${d.getDate()}</span>`).join('')}</div>${sat}${osat}</div>
-    <p class="not">Güne dokun, işaretle. Ada dokun, ayrıntısını gör.</p>
-    <button class="z-rozet" data-is="rozetler">Rozetlerim <span>${tum.filter(r => r.ok).length} / ${tum.length} ›</span></button>`;
+    <p class="not">Güne dokun, işaretle. Ada dokun, ayrıntısını gör.</p>`;
 }
 
 function zincirDetay(h) {
