@@ -497,7 +497,7 @@ function ciz() {
 // ---------- Bugün: âyet, hadis ve görevler. Alışkanlıklar Zincir'de işaretlenir ----------
 function bugunSayfasi() {
   U.gun = bugun();
-  return yedekUyarisi() + hatUyari() + gununIcerigi() + (aktifler().length ? '' : ilkAliskanlik()) + gorevOzeti();
+  return yedekUyarisi() + hatUyari() + vakitSatiri() + gununIcerigi() + (aktifler().length ? '' : ilkAliskanlik()) + gorevOzeti();
 }
 const ilkAliskanlik = () => `<div class="bos"><div class="buyuk">🌱</div><b>Henüz alışkanlık yok</b><br>İlkini ekle: kitap okuma, spor, su…<br><button class="btn ana" style="margin-top:16px;padding:12px 20px" data-is="yeni-al">+ Yeni alışkanlık</button><br><button class="btn" style="margin-top:10px;padding:12px 20px" data-is="prog-ac">🌙 İbadet programı kur</button>${bltAcik() ? '' : '<br><button class="kucuk-btn" style="margin-top:12px" data-is="blt-ac">☁️ Buluttaki yedeğimi geri getir</button>'}</div>`;
 // Zincir sayfasındaki işaretleme kartları, U.gun günü için (Liste / Ay / Yıl)
@@ -1071,7 +1071,7 @@ document.addEventListener('click', e => {
   const is = el.dataset.is, h = el.dataset.id ? bul(el.dataset.id) : null;
   const k = anah(U.gun);
   if (h && h.bag === 'namaz' && (is === 'arti' || is === 'eksi')) return gunAc(h, k);   // vakit seçtir
-  const ib = ibadetTikla(is, el) ?? ezberTikla(is, el) ?? ayTikla(is, el) ?? ramazanTikla(is, el) ?? bltTikla(is, el) ?? zincirTikla(is, el) ?? ydkTikla(is, el) ?? gunlukTikla(is, el) ?? ktpTikla(is, el) ?? pushTikla(is);
+  const ib = ibadetTikla(is, el) ?? ezberTikla(is, el) ?? ayTikla(is, el) ?? ramazanTikla(is, el) ?? bltTikla(is, el) ?? zincirTikla(is, el) ?? ydkTikla(is, el) ?? gunlukTikla(is, el) ?? ktpTikla(is, el) ?? vakitTikla(is, el) ?? pushTikla(is);
   if (ib === false) return;
   if (ib === undefined) switch (is) {
     case 'gun-geri': U.gun = gunEkle(U.gun, -1); break;

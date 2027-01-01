@@ -139,3 +139,7 @@ button.m { text-align: left; min-height: 44px; } .tk-ad { text-align: left; flex
 .z-gor { justify-content: flex-start; gap: 22px; margin: 2px 0 10px; } .z-gor button { padding: 8px 0; font-size: 14.5px; }
 .tumu { font-size: 13.5px; color: var(--vurgu); padding: 8px 0; }
 .ilerleme { margin-bottom: 14px; }
+.vkt { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; text-align: left; padding: 6px 0 2px; font-size: 19px; font-weight: 700; }
+.vkt small { display: block; font-size: 13.5px; font-weight: 400; color: var(--soluk); margin-top: 2px; } .vkt span { flex: none; font-size: 14px; font-weight: 400; color: var(--soluk); }
+.vkt-sat { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-top: 1px solid var(--cizgi); font-size: 16px; } .vkt-sat span { flex: 1; } .vkt-sat b { font-variant-numeric: tabular-nums; } .vkt-sat small { color: var(--soluk); } .vkt-sat.sec span, .vkt-sat.sec b { color: var(--vurgu); font-weight: 700; }
+.vkt-iller { display: flex; flex-wrap: wrap; gap: 8px; align-content: flex-start; height: 44vh; overflow-y: auto; margin-bottom: 14px; }
