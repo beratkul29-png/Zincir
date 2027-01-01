@@ -112,9 +112,9 @@ function gorevGecmisi() {
 }
 // Bugün'deki görevler: en yakın beşi, yerinde işaretlenir
 function gorevOzeti() {
-  const l = acikGorev(), [s] = gelecekGorev();
-  return `<div class="baslik-sat"><h2>Görevlerim${l.length ? ' · ' + l.length : ''}</h2><button class="tumu" data-is="git-gorev">${l.length > 5 ? 'Hepsini gör' : 'Öneriler ve yapılanlar'} ›</button></div>
-    ${l.length ? `<div class="grup">${l.slice(0, 5).map(gorevSat).join('')}</div>` : `<p class="not">Bekleyen görevin yok.${s ? ` Sıradaki ${kisaTarih(coz(s.sonraki))}: ${kac(s.metin)}` : ''}</p>`}<button class="btn ince" data-is="hedef-ac">+ Kendi görevimi yaz</button>`;
+  const l = acikGorev(), [s] = gelecekGorev(), hg = hatimGorev(), n = l.length + (hg ? 1 : 0);
+  return `<div class="baslik-sat"><h2>Görevlerim${n ? ' · ' + n : ''}</h2><button class="tumu" data-is="git-gorev">${l.length > 5 ? 'Hepsini gör' : 'Öneriler ve yapılanlar'} ›</button></div>
+    ${n ? `<div class="grup">${hg}${l.slice(0, 5).map(gorevSat).join('')}</div>` : `<p class="not">Bekleyen görevin yok.${s ? ` Sıradaki ${kisaTarih(coz(s.sonraki))}: ${kac(s.metin)}` : ''}</p>`}<button class="btn ince" data-is="hedef-ac">+ Kendi görevimi yaz</button>`;
 }
 
 // ---------- Çizgi / sütun grafiği geçişi ----------

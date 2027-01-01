@@ -188,7 +188,7 @@ function zikirKarti(k) {
 }
 // Dönem bitmeden hatim için günde kaç sayfa gerekir
 function hatimHiz(p, sb) {
-  if (!sb.icinde) return '';
+  if (!sb.icinde || hpVar(sb.s)) return '';
   const gun = gunFarki(bugun(), coz(sb.s.bayram)), kalan = MUSHAF - p;
   return `<p class="not" style="margin:6px 0 0">Bayrama kadar bitirmek için günde yaklaşık ${Math.ceil(kalan / Math.max(1, gun))} sayfa.</p>`;
 }

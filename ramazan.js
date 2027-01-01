@@ -86,13 +86,62 @@ function orucYaz(k, v) {
   kaydet();
 }
 
+// ---------- Ramazan hatim planı ----------
+// S.ibadet.hatimPlan = { ram: Ramazan'ın ilk günü, n: kaç hatim }. Okunan sayfa Kur'an alışkanlığının kaydından gelir, ayrıca tutulmaz.
+// Günün payı o sabah kalan sayfanın kalan günlere bölümüdür: eksik kalan kendiliğinden sonraki günlere dağılır.
+const hpSezon = () => { const sb = sezonBilgi(bugun()); return sb.icinde ? sb.s : null; };
+const hpVar = s => { const p = S.ibadet.hatimPlan; return s && p && p.ram === s.ramazan && bagli('kuran') ? p : null; };
+function hpGun(k, s, n) {
+  const gun = gunFarki(coz(s.ramazan), coz(s.bayram)), i = gunFarki(coz(s.ramazan), coz(k)), top = Math.round(n * MUSHAF);
+  const once = i > 0 ? kuranArasi(s.ramazan, anah(gunEkle(coz(k), -1))) : 0, kh = bagli('kuran'), oku = i >= 0 && kh ? deger(kh, k) : 0;
+  const pay = Math.ceil(Math.max(0, top - once) / (gun - Math.max(0, i)));
+  return { gun, top, toplam: once + oku, oku, pay, kaldi: Math.max(0, pay - oku), fark: i >= 0 ? once - Math.round(top * i / gun) : 0 };
+}
+// Ramazan'da k gününün payı (plan yoksa ya da Ramazan değilse null)
+function hpBugun(k) { const sb = sezonBilgi(coz(k)), p = sb.icinde && ramazanMi(k) ? hpVar(sb.s) : null; return p ? hpGun(k, sb.s, p.n) : null; }
+const hpSayfalar = n => { const a = hatimSayfa() % MUSHAF + 1, b = a + n - 1; return b > MUSHAF ? `${a}–${MUSHAF} ve 1–${b - MUSHAF}. sayfalar` : n === 1 ? `${a}. sayfa` : `${a}–${b}. sayfalar`; };
+const hpAd = n => n === .5 ? 'yarım hatim' : `${n} hatim`;
+function hatimPlanKarti(k) {
+  const s = hpSezon(), p = hpVar(s), bk = anah(bugun());
+  if (!s) return '';
+  const bas = y => `<div class="ib-kart" data-ad="hatimplan" data-acik><div class="ib-bas"><b>📖 Ramazan hatmi</b><span>${y}</span></div>`, degis = `<button class="btn ince" data-is="hp-ac">Planı değiştir</button></div>`;
+  if (!p) return bas('') + `<p class="not" style="margin:0 0 12px">Ramazan'da kaç hatim istediğini seç, her gün kaç sayfa okuyacağını söyleyeyim.</p><button class="btn ana tam" data-is="hp-ac">Hatim planı yap</button></div>`;
+  if (bk < s.ramazan) return bas(`günde ${hpGun(s.ramazan, s, p.n).pay} sayfa`) + `<div class="ez-bugun">${hpAd(p.n).replace(/^y/, 'Y')}<small>${kisaTarih(coz(s.ramazan))} başlıyor · ${gunFarki(bugun(), coz(s.ramazan))} gün var</small></div>` + degis;
+  if (!ramazanMi(k)) k = bk;
+  const g = hpGun(k, s, p.n);
+  if (g.toplam >= g.top) return bas('tamam') + `<div class="ez-bugun">🎉 ${hpAd(p.n).replace(/^y/, 'Y')} tamam<small>Ramazan'da ${sayi(g.toplam)} sayfa okudun, Allah kabul etsin</small></div>` + degis;
+  const gunAd = k === bk ? 'Bugün' : kisaTarih(coz(k));
+  return bas(`${sayi(g.toplam)} / ${sayi(g.top)} sayfa`) + `<div class="ez-bugun">${g.kaldi ? `${gunAd} ${g.kaldi} sayfa${g.oku ? ' daha' : ''}` : `✓ ${gunAd} payın tamam`}<small>${g.kaldi && k === bk ? hpSayfalar(g.kaldi) : `o günün payı ${g.pay}, okunan ${g.oku}`}</small></div>
+    <div class="hp-cubuk"><i style="width:${g.toplam / g.top * 100}%"></i></div>
+    <p class="not">${g.fark < 0 ? `${-g.fark} sayfa geridesin. Kalanı kalan günlere böldüm, günün payı ${g.pay} sayfa oldu.` : g.fark > 0 ? `${g.fark} sayfa öndesin, günün payı ${g.pay} sayfa.` : `Plandasın, günün payı ${g.pay} sayfa.`}</p>
+    ${g.kaldi ? `<button class="btn ana tam" data-is="hp-oku" data-k="${k}">${g.kaldi} sayfayı okudum</button>` : ''}` + degis;
+}
+function hatimPlanAc() {
+  const s = hpSezon(), p = hpVar(s), bk = anah(bugun()), k = bk > s.ramazan ? bk : s.ramazan;
+  sayfacikAc(`<h3>Ramazan'da kaç hatim?</h3><p class="not" style="margin:-8px 0 8px">${bk > s.ramazan ? `Ramazan'ın başından beri okudukların sayılır, kalanı ${gunFarki(coz(k), coz(s.bayram))} güne böler.` : `${gunFarki(coz(s.ramazan), coz(s.bayram))} güne eşit böler. Bir gün eksik kalırsan kalanı sonraki günlere dağıtır.`}</p>
+    <div class="grup">${[.5, 1, 2, 3].map(n => { const pay = hpGun(k, s, n).pay; return `<button class="oge" data-is="hp-sec" data-v="${n}"><div class="m">${hpAd(n).replace(/^y/, 'Y')}<small>günde ${pay} sayfa · namaz başına ${Math.ceil(pay / 5)}</small></div><span class="ok">${p && p.n === n ? '✓' : '›'}</span></button>`; }).join('')}</div>
+    <div class="butonlar" style="margin-top:14px">${p ? '<button class="btn sil" data-is="hp-sil">Planı kaldır</button>' : ''}<button class="btn" data-is="kapat">Vazgeç</button></div>`);
+}
+// Günün kalan payını okunmuş say
+function hpOku(k) {
+  const g = hpBugun(k), h = bagli('kuran');
+  if (!g || !g.kaldi) return;
+  miktarYaz(h, k, deger(h, k) + g.kaldi); titret();
+  const y = hpBugun(k); tost(y.toplam >= y.top ? '🎉 Ramazan hatmin tamam, Allah kabul etsin' : '📖 Günün hatim payı tamam, Allah kabul etsin');
+}
+// Bugün'deki görev listesinde, payı bitene kadar
+function hatimGorev() {
+  const k = anah(bugun()), g = hpBugun(k);
+  return g && g.kaldi ? `<div class="oge"><button class="tik kucuk" style="--c:var(--iyi)" data-is="hp-oku" data-k="${k}" aria-label="Okudum">✓</button><div class="m" data-is="git-ib" data-v="ramazan">Hatim: ${g.kaldi} sayfa${g.oku ? ' daha' : ''} oku<small>${hpSayfalar(g.kaldi)}</small></div></div>` : '';
+}
+
 // ---------- Ramazan günlük listesi ----------
 const ramListe = gun => gun > 20 ? [...RAM_LISTE, RAM_GECE] : RAM_LISTE;
-const ramTamam = (k, id) => id === 'oruc' ? !!S.ibadet.oruc[k] : id === 'namaz' ? namazSay(k) === 5 : !!(S.ibadet.gunluk[k] || {})[id];
+const ramTamam = (k, id) => id === 'oruc' ? !!S.ibadet.oruc[k] : id === 'namaz' ? namazSay(k) === 5 : id === 'cuz' && hpBugun(k) && !hpBugun(k).kaldi ? true : !!(S.ibadet.gunluk[k] || {})[id];
 function ramYuzde(k) { const l = ramListe(sezonBilgi(coz(k)).ayGun); return Math.round(l.filter(([id]) => ramTamam(k, id)).length / l.length * 100); }
 function ramListeKarti(k, s) {
   const gun = gunFarki(coz(s.ramazan), coz(k)) + 1, top = gunFarki(coz(s.ramazan), coz(s.bayram)), l = ramListe(gun);
-  const cuz = gun === top && top < 30 ? `${top}. ve 30. cüzleri okudum` : `${gun}. cüzü okudum`;
+  const hp = hpBugun(k), cuz = hp ? `Hatim payımı okudum (${hp.pay} sayfa)` : gun === top && top < 30 ? `${top}. ve 30. cüzleri okudum` : `${gun}. cüzü okudum`;
   return `<div class="ib-kart" data-ad="liste" data-acik><div class="ib-bas"><b>${k === anah(bugun()) ? 'Bugünün listesi' : `${gun} Ramazan`}</b><span>%${ramYuzde(k)}</span></div>
     ${l.map(([id, e, ad]) => `<button class="ram-sat ${ramTamam(k, id) ? 'd' : ''}" data-is="ram-tik" data-k="${k}" data-v="${id}"><i>✓</i><span>${e} ${id === 'cuz' ? cuz : ad}</span>${id === 'namaz' ? `<small>${namazSay(k)}/5</small>` : ''}</button>`).join('')}</div>`;
 }
@@ -118,7 +167,7 @@ function ramazanBolumu() {
   if (ram) h += ramListeKarti(k, sb.s);
   h += `<div class="ib-kart"><div class="ib-bas"><b>🕌 Namaz</b><span>${gunYaz} ${namazSay(k)}/5 vakit</span></div>${vakitDugmeleri(k)}
     <div class="yedi">${Array.from({ length: 7 }, (_, i) => { const x = anah(gunEkle(U.gun, i - 6)), n = namazSay(x); return `<div><i style="--o:${n * 20}">${n}</i><small>${GUNLER[(coz(x).getDay() + 6) % 7]}</small></div>`; }).join('')}</div></div>`;
-  h += kuranKarti(k) + zikirKarti(k) + (ram ? ramHarita(sb.s) : orucKarti(k)) + orucHatirlatKarti(sezonBilgi(bg));
+  h += hatimPlanKarti(k) + kuranKarti(k) + zikirKarti(k) + (ram ? ramHarita(sb.s) : orucKarti(k)) + orucHatirlatKarti(sezonBilgi(bg));
   if (program) h += `<button class="btn ince" data-is="prog-ac">Programı değiştir</button>`;
   return h;
 }
@@ -177,9 +226,19 @@ function ramazanTikla(is, el) {
     case 'oruc-yaz': orucYaz(k, v); titret(); sayfacikKapat(); if (v && v !== 'm') tost(`🌙 Allah kabul etsin · zincir ${orucZincir()}`); return true;
     case 'oruc-hat': S.ibadet.orucHat = S.ibadet.orucHat === false; kaydet(); return true;
     case 'oruc-ics': orucTakvim(); return false;
+    case 'hp-ac': hatimPlanAc(); return false;
+    case 'hp-sec': {
+      const t = S.ibadet.hatim, bk = anah(bugun());
+      if (!bagli('kuran')) bagKur(PROGRAM.find(p => p.t === 'kuran'), true, S.ayar.progSeviye ?? 1);
+      if (!t.bas) { t.bas = bk; t.ilk = -kuranArasi(bk, '9999'); }      // sayfa numaraları için yer takibi de başlar
+      S.ibadet.hatimPlan = { ram: hpSezon().ramazan, n: Number(v) }; kaydet(); sayfacikKapat(); titret(); tost(`📖 Plan hazır: ${hpAd(Number(v))}`); return true;
+    }
+    case 'hp-sil': if (!confirm("Hatim planı kaldırılsın mı? Okuduğun sayfalar silinmez.")) return false; delete S.ibadet.hatimPlan; kaydet(); sayfacikKapat(); return true;
+    case 'hp-oku': hpOku(k); return true;
     case 'ram-gun': U.gun = coz(k); return true;
     case 'ram-tik': {
       if (v === 'namaz') { tost('Vakitleri aşağıdan işaretle'); return false; }
+      if (v === 'cuz' && hpBugun(k)) { if (!hpBugun(k).kaldi) { tost("Sayfayı Kur'an kartındaki −1 ile düzelt"); return false; } hpOku(k); return true; }
       if (v === 'oruc') orucYaz(k, S.ibadet.oruc[k] ? '' : 'r');
       else {
         const g = S.ibadet.gunluk[k] = S.ibadet.gunluk[k] || {};
